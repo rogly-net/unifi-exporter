@@ -59,4 +59,4 @@ deprecated/
 __pycache__/
 
 # Ignore Local Database
-database/
+database/charts/
