@@ -1,0 +1,23 @@
+{
+  "message": "Dec 17 12:00:00 UDM-Pro CEF:0|Ubiquiti|UniFi Network|11.2.48|403|Wired Client Connected|1|UNIFIcategory=Monitoring UNIFIclientAlias=Example Laptop msg=Example Laptop connected.",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "UDM-Pro",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi Network",
+      "device_version": "11.2.48",
+      "device_event_class_id": "403",
+      "event_name": "Wired Client Connected",
+      "severity": "1",
+      "level": "alert",
+      "category": "Monitoring",
+      "client_alias": "Example Laptop"
+    },
+    "record": {
+      "message": "Example Laptop connected."
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

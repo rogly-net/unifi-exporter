@@ -1,0 +1,42 @@
+{
+  "message": "<13>Dec 17 03:02:10 UDM-Pro UDM-Pro [PREROUTING-DNAT-5] DESCR=\"PortForward DNAT [ExampleApp]\" IN=eth8 OUT= MAC=00:00:5e:00:53:01:00:00:5e:00:53:02:08:00 SRC=198.51.100.7 DST=192.0.2.10 LEN=60 TOS=00 PREC=0x00 TTL=47 ID=58111 DF PROTO=TCP SPT=43135 DPT=49152 SEQ=3180768850 ACK=0 WINDOW=64800 SYN URGP=0 MARK=0x21960000 ",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "service_name": "firewall",
+      "facility": "user",
+      "level": "notice",
+      "hostname": "UDM-Pro",
+      "type": "portforward",
+      "portforward_stage": "PREROUTING",
+      "portforward_type": "DNAT",
+      "portforward_id": "5",
+      "portforward_rule": "unknown",
+      "source_interface": "eth8",
+      "protocol": "TCP"
+    },
+    "record": {
+      "source_mac": "00:00:5e:00:53:01",
+      "destination_mac": "00:00:5e:00:53:02",
+      "source_ip": "198.51.100.7",
+      "destination_ip": "192.0.2.10",
+      "length": "60",
+      "type_of_service": "00",
+      "precedence": "0x00",
+      "time_to_live": "47",
+      "packet_id": "58111",
+      "dont_fragment": "true",
+      "source_port": "43135",
+      "destination_port": "49152",
+      "tcp_sequence_number": "3180768850",
+      "tcp_acknowledgment_marker": "0",
+      "tcp_window_size": "64800",
+      "tcp_flags": [
+        "SYN"
+      ],
+      "tcp_urgent_pointer": "0",
+      "netfilter_mark": "0x21960000"
+    },
+    "timestamp": "Dec 17 03:02:10"
+  }
+}
