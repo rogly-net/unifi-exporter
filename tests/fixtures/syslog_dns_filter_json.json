@@ -1,0 +1,18 @@
+{
+  "message": "<30>Dec 17 12:00:00 UDM-Pro UDM-Pro coredns[100]: {\"type\":\"dnsAdBlock\",\"category\":\"ADVERTISEMENT\",\"domain\":\"ads.example.com\",\"ip\":\"192.0.2.10\"}",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "type": "generic",
+      "service_name": "coredns",
+      "facility": "daemon",
+      "level": "informational",
+      "hostname": "UDM-Pro"
+    },
+    "record": {
+      "service_id": "100",
+      "message": "{\"type\":\"dnsAdBlock\",\"category\":\"ADVERTISEMENT\",\"domain\":\"ads.example.com\",\"ip\":\"192.0.2.10\"}"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

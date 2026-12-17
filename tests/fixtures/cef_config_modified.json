@@ -1,0 +1,29 @@
+{
+  "message": "Dec 17 12:00:00 UDM-Pro CEF:0|Ubiquiti|UniFi Network|11.2.48|546|Config Modified|5|UNIFIcategory=Audit UNIFIadmin=Alex UNIFIaccessMethod=web UNIFIsettingsSection=Networks UNIFIsettingsEntry=Guest UNIFIsettingsChanges=vlan: 10 -> 20 cnt=1 src=198.51.100.9 msg=Alex changed the Guest network.",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "UDM-Pro",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi Network",
+      "device_version": "11.2.48",
+      "device_event_class_id": "546",
+      "event_name": "Config Modified",
+      "severity": "5",
+      "level": "warning",
+      "category": "Audit",
+      "admin": "Alex",
+      "access_method": "web"
+    },
+    "record": {
+      "settings_section": "Networks",
+      "settings_entry": "Guest",
+      "settings_changes": "vlan: 10 -> 20",
+      "count": "1",
+      "source_ip": "198.51.100.9",
+      "message": "Alex changed the Guest network."
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

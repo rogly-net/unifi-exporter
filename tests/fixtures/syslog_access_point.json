@@ -1,0 +1,18 @@
+{
+  "message": "<14>Dec 17 12:00:00 ExampleAP 00005e005303,U7-Pro-8.9.5+21857: hostapd[8009]: wifi0ap0: STA 00:00:5e:00:53:11 WPA: group key handshake completed",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "type": "generic",
+      "service_name": "hostapd",
+      "facility": "user",
+      "level": "informational",
+      "hostname": "ExampleAP"
+    },
+    "record": {
+      "service_id": "8009",
+      "message": "wifi0ap0: STA 00:00:5e:00:53:11 WPA: group key handshake completed"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

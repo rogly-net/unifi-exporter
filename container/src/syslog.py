@@ -164,34 +164,34 @@ class Syslog:
             label_fields = core.load_list("config/flow_label_fields.list")
             tcp_flags = core.load_list("config/tcp_flags.list")
 
-            # Extract all Flags
-            try:
-                flags = re.findall(r"\s+(\w+)\s+", message)
-            except Exception as e:
-                self.core.logger("error", "syslog", "flow", f"Error extracting flags: {e}")
-                return
-            
-            # Check if flags are present in the message
-            if len(flags) > 0:
-                for flag in flags:
-                    message = message.replace(flag, "")
-                    # Check for TCP Flags
-                    if flag in tcp_flags:
-                        tcp.append(flag)
-                    else:
-                        if flag == "DF":
-                            flag = "dont_fragment"
-                        self.record[flag] = "true"
-            
+            # Flags are the words that stand alone, between the key=value pairs
+            for flag in message.split():
+                if not re.fullmatch(r"\w+", flag):
+                    continue
+                # Check for TCP Flags
+                if flag in tcp_flags:
+                    tcp.append(flag)
+                else:
+                    if flag == "DF":
+                        flag = "dont_fragment"
+                    self.record[flag] = "true"
+
             # Check if tcp flags are present
             if len(tcp) > 0:
                 self.record["tcp_flags"] = tcp
 
             # Extract key=value pairs from the message
             pairs = re.findall(r"(\w+)=([^\s]+)", message)
+            icmp = False
             for key, value in pairs:
                 # Map the keys to enriched keys
                 try:
+                    if key == "PROTO":
+                        icmp = value.startswith("ICMP")
+                    # ICMP has its own ID and sequence number, which follow PROTO
+                    if icmp and key in ("ID", "SEQ"):
+                        self.record["icmp_id" if key == "ID" else "icmp_sequence_number"] = value
+                        continue
                     key = self.map.flow(key)
                     if key:
                         # Check if the key is in the label fields

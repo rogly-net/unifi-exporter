@@ -1,0 +1,43 @@
+{
+  "message": "<13>Dec 17 12:00:00 UDM-Pro UDM-Pro [WAN_LOCAL-D-2147483647] DESCR=\"[WAN_LOCAL]Block All Traffic\" IN=eth8 OUT= MAC=00:00:5e:00:53:01:00:00:5e:00:53:02:08:00 SRC=198.51.100.7 DST=192.0.2.10 LEN=52 TOS=00 PREC=0x00 TTL=48 ID=4684 DF PROTO=TCP SPT=47232 DPT=443 SEQ=1001 ACK=2002 WINDOW=501 ACK PSH FIN URGP=0 MARK=0x21960000",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "service_name": "firewall",
+      "facility": "user",
+      "level": "notice",
+      "hostname": "UDM-Pro",
+      "type": "flow",
+      "source_zone": "WAN",
+      "destination_zone": "LOCAL",
+      "action": "deny",
+      "source_interface": "eth8",
+      "protocol": "TCP"
+    },
+    "record": {
+      "source_ip": "198.51.100.7",
+      "destination_ip": "192.0.2.10",
+      "destination_mac": "00:00:5e:00:53:01",
+      "source_mac": "00:00:5e:00:53:02",
+      "length": "52",
+      "type_of_service": "00",
+      "precedence": "0x00",
+      "time_to_live": "48",
+      "packet_id": "4684",
+      "dont_fragment": "true",
+      "source_port": "47232",
+      "destination_port": "443",
+      "tcp_sequence_number": "1001",
+      "tcp_acknowledgment_marker": "2002",
+      "tcp_window_size": "501",
+      "tcp_flags": [
+        "ACK",
+        "PSH",
+        "FIN"
+      ],
+      "tcp_urgent_pointer": "0",
+      "netfilter_mark": "0x21960000"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

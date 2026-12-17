@@ -80,6 +80,9 @@ def evaluate(message):
 
     core().logger("debug", "main", "evaluate", f"Received message for evaluation: {message}")
 
+    # Tabs and line breaks separate words, so they become spaces
+    message = re.sub(r"[\t\r\n]+", " ", message)
+
     # Strip null bytes and other non-printables to clean the input
     message = re.sub(r"[\x00-\x1F\x7F]", "", message).strip()
     core().logger("debug", "main", "evaluate", f"Cleaned message: {message}")

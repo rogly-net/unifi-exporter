@@ -1,0 +1,29 @@
+{
+  "message": "Dec 17 12:00:00 UDM-Pro CEF:0|Ubiquiti|UniFi Network|11.2.48|402|WiFi Client Roamed|1|UNIFIcategory=Client Devices UNIFIclientAlias=Example Phone UNIFIconnectedToDeviceName=Example AP 2 UNIFIlastConnectedToDeviceName=Example AP 1 UNIFIlastConnectedToWiFiChannel=36 UNIFIlastConnectedToWiFiBand=na UNIFIWiFiRssi=-55 UNIFIwifiChannel=149 msg=Example Phone roamed from Example AP 1 to Example AP 2.",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "UDM-Pro",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi Network",
+      "device_version": "11.2.48",
+      "device_event_class_id": "402",
+      "event_name": "WiFi Client Roamed",
+      "severity": "1",
+      "level": "informational",
+      "category": "Client Devices",
+      "client_alias": "Example Phone",
+      "last_connected_to_device_name": "Example AP 1",
+      "wifi_channel": "149"
+    },
+    "record": {
+      "connected_to_device_name": "Example AP 2",
+      "last_connected_to_wifi_channel": "36",
+      "last_connected_to_wifi_band": "na",
+      "wifi_rssi": "-55",
+      "message": "Example Phone roamed from Example AP 1 to Example AP 2."
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}
