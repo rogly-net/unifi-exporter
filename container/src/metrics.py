@@ -59,6 +59,8 @@ def database_time(path: str = "database/geoip.mmdb") -> float:
 
 
 GEOIP_DATABASE.set_function(database_time)
+ASN_DATABASE = Gauge("unifi_exporter_asn_database_timestamp_seconds", "Date of the ASN database, or 0 without one")
+ASN_DATABASE.set_function(lambda: database_time("database/asn.mmdb"))
 
 
 def serve(port: int):
