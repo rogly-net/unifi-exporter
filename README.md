@@ -72,19 +72,11 @@ Configuration Maps stored in `/app/config` directory of the container:
 # Quick Start
 
 ## Helm (Kubernetes)
-1. Add the Helm Repository
+1. Deploy UniFi-Exporter from the OCI registry
     ```bash
-    helm repo add rogly-net https://rogly-net.github.io/helm-charts
+    helm upgrade --install unifi-exporter oci://ghcr.io/rogly-net/charts/unifi-exporter
     ```
-2. Update helm packages
-    ```bash
-    helm repo update
-    ```
-3. Deploy UniFi-Exporter
-    ```bash
-    helm upgrade --install unifi-exporter rogly-net/unifi-exporter
-    ```
-4. (Optional) Customize the deployment
+2. (Optional) Customize the deployment
 
     Example `values.yaml`
     ```yaml
@@ -131,11 +123,11 @@ Configuration Maps stored in `/app/config` directory of the container:
             size: 2Gi
             storageClass: "rook-cephfs"
     ```
-5. (Optional) Update the deployment
+3. (Optional) Update the deployment
     ```bash
-    helm upgrade --install unifi-exporter rogly-net/unifi-exporter --values values.yaml
+    helm upgrade --install unifi-exporter oci://ghcr.io/rogly-net/charts/unifi-exporter --values values.yaml
     ```
-For more details on customizing the Helm deployment refer to the [Helm Chart Documentation](https://github.com/rogly-net/helm-charts/blob/main/charts/unifi-exporter/README.md)
+For more details on customizing the Helm deployment refer to the [Helm Chart Documentation](https://github.com/rogly-net/unifi-exporter/blob/main/charts/unifi-exporter/README.md)
 
 ## Docker-Compose
 ```yaml
@@ -181,11 +173,11 @@ services:
         - Set the IP and Port to the Container
 
 # Grafana Dashboards
-1. **[Overview](https://raw.githubusercontent.com/rogly-net/helm-charts/refs/heads/main/charts/unifi-exporter/files/dashboards/logs-unifi-overview.json):**
+1. **[Overview](https://raw.githubusercontent.com/rogly-net/unifi-exporter/refs/heads/main/charts/unifi-exporter/files/dashboards/logs-unifi-overview.json):**
 ![alt text](screenshots/logs-unifi-overview.png "UniFi Logs Overview")
 
-2. **[Flows Overview](https://raw.githubusercontent.com/rogly-net/helm-charts/refs/heads/main/charts/unifi-exporter/files/dashboards/logs-unifi-flows-overview.json):** `dashboards/logs-unifi-flows-overview.json`
+2. **[Flows Overview](https://raw.githubusercontent.com/rogly-net/unifi-exporter/refs/heads/main/charts/unifi-exporter/files/dashboards/logs-unifi-flows-overview.json):** `dashboards/logs-unifi-flows-overview.json`
 ![alt text](screenshots/logs-unifi-flows-overview.png "UniFi Flows Overview")
 
-3. **[Flows Investigate](https://raw.githubusercontent.com/rogly-net/helm-charts/refs/heads/main/charts/unifi-exporter/files/dashboards/logs-unifi-flows-investigate.json):** `dashboards/logs-unifi-flows-investigate.json`
+3. **[Flows Investigate](https://raw.githubusercontent.com/rogly-net/unifi-exporter/refs/heads/main/charts/unifi-exporter/files/dashboards/logs-unifi-flows-investigate.json):** `dashboards/logs-unifi-flows-investigate.json`
 ![alt text](screenshots/logs-unifi-flows-investigate.png "UniFi Flows Investigate")
