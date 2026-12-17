@@ -42,6 +42,8 @@ def parse(monkeypatch):
 
 
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda p: p.stem)
-def test_fixture(parse, path):
+def test_fixture(parse, result, path):
     case = json.loads(path.read_text())
-    assert parse(case["message"]) == [case["expected"]]
+    result.update(message=case["message"], expected=case["expected"])
+    result["sent"] = parse(case["message"])
+    assert result["sent"] == [case["expected"]]

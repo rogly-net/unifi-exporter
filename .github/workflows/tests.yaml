@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: write # to post the results on the pull request
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -23,4 +24,29 @@ jobs:
         run: pip install -r container/requirements.txt pytest
 
       - name: Run tests
+        env:
+          TEST_REPORT: ${{ runner.temp }}/report.md
+          TEST_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: pytest tests -v
+
+      - name: Add results to the job summary
+        if: ${{ !cancelled() }}
+        run: |
+          report="$RUNNER_TEMP/report.md"
+          [ -f "$report" ] || printf '<!-- parser-test-results -->\n### Parser tests: ❌ did not run; check the job log\n' > "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment per pull request, rewritten on each push. Forks get a read-only token, so they only get the summary.
+      - name: Post results on the pull request
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- parser-test-results -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/report.md" --silent
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/report.md" --silent
+          fi
