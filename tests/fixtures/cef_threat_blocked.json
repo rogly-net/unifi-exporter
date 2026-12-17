@@ -1,0 +1,29 @@
+{
+  "message": "Dec 17 12:00:00 UDM-Pro CEF:0|Ubiquiti|UniFi Network|9.4.19|201|Threat Detected and Blocked|7|proto=TCP src=198.51.100.7 spt=4444 dst=192.0.2.10 dpt=443 act=blocked UNIFIcategory=Security UNIFIrisk=high msg=A network intrusion attempt has been blocked.",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "UDM-Pro",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi Network",
+      "device_version": "9.4.19",
+      "device_event_class_id": "201",
+      "event_name": "Threat Detected and Blocked",
+      "severity": "7",
+      "level": "error",
+      "category": "Security"
+    },
+    "record": {
+      "protocol": "TCP",
+      "source_ip": "198.51.100.7",
+      "source_port": "4444",
+      "destination_ip": "192.0.2.10",
+      "destination_port": "443",
+      "action": "blocked",
+      "risk": "high",
+      "message": "A network intrusion attempt has been blocked."
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

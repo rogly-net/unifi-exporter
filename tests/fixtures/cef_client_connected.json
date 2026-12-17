@@ -11,7 +11,7 @@
       "device_event_class_id": "403",
       "event_name": "Wired Client Connected",
       "severity": "1",
-      "level": "alert",
+      "level": "informational",
       "category": "Monitoring",
       "client_alias": "Example Laptop"
     },

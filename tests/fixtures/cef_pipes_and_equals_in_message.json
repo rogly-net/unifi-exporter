@@ -1,0 +1,22 @@
+{
+  "message": "Dec 17 12:00:00 UDM-Pro CEF:0|Ubiquiti|UniFi Network|9.3.33|546|Config Modified|5|UNIFIsettingsSection=Networks msg=Changed name=a|b to c\\=d",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "UDM-Pro",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi Network",
+      "device_version": "9.3.33",
+      "device_event_class_id": "546",
+      "event_name": "Config Modified",
+      "severity": "5",
+      "level": "warning"
+    },
+    "record": {
+      "settings_section": "Networks",
+      "message": "Changed name=a|b to c=d"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

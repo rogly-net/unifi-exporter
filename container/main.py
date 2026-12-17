@@ -86,10 +86,11 @@ def evaluate(message):
     # Identify syslog priority header e.g. "<34>"
     syslog_header = re.search(r"^<\d+>", message)
 
-    # Identify Common Event Format header e.g. "CEF:0|"
-    cef_header = re.search(r"CEF:\d+\|", message)
+    # Identify Common Event Format header e.g. "CEF:0|", which may follow a priority,
+    # time and host name. Checked first, so a CEF message with a priority is not read as syslog.
+    cef_header = re.match(r"(?:<\d+>)?[^|=]{0,120}?CEF:\d+\|", message)
 
-    if syslog_header:
+    if syslog_header and not cef_header:
         core().logger("debug", "main", "evaluate", "Message identified as syslog format")
         # Parse as syslog, increment corresponding counter
         cached_ip, result = syslog().parse(message, cached_ip)

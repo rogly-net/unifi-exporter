@@ -1,0 +1,18 @@
+{
+  "message": "<13>Dec 17 12:00:00 ExampleAP 00005e005303,U7-Pro-8.9.5+21857: syswrapper[5001][8004]: [configure] up wifi0",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "type": "generic",
+      "service_name": "syswrapper",
+      "facility": "user",
+      "level": "notice",
+      "hostname": "ExampleAP"
+    },
+    "record": {
+      "service_id": "8004",
+      "message": "[configure] up wifi0"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}
