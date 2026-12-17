@@ -8,6 +8,7 @@ import os
 import json
 import re
 import requests
+from src import metrics
 import tarfile
 import ipaddress
 import geoip2.database
@@ -538,6 +539,7 @@ class LokiExporter:
         batch, LokiExporter.pending = LokiExporter.pending, []
         if not batch:
             return 0, 0
+        oldest_ns = min(int(timestamp) for _, timestamp, _ in batch)
 
         streams = {}
         for labels, timestamp, line in batch:
@@ -552,8 +554,11 @@ class LokiExporter:
 
         for attempt in range(1, self.ATTEMPTS + 1):
             try:
-                response = self.session.post(f"{self.url.rstrip('/')}/loki/api/v1/push", json=payload, timeout=10)
+                with metrics.PUSH_SECONDS.time():
+                    response = self.session.post(f"{self.url.rstrip('/')}/loki/api/v1/push", json=payload, timeout=10)
                 if response.status_code == 204:
+                    metrics.RECORDS.labels("sent").inc(len(batch))
+                    metrics.DELAY_SECONDS.observe((time.time_ns() - oldest_ns) / 1e9)
                     return len(batch), 0
                 error = f"{response.status_code}: {response.text[:300]}"
                 if response.status_code != 429 and response.status_code < 500:
@@ -561,9 +566,11 @@ class LokiExporter:
             except requests.RequestException as e:
                 error = str(e)
             if attempt < self.ATTEMPTS:
+                metrics.RETRIES.inc()
                 time.sleep(attempt * self.RETRY_DELAY)
 
         Core().logger("error", "loki-exporter", "flush", f"Failed to send {len(batch)} records to Loki: {error}")
+        metrics.RECORDS.labels("failed").inc(len(batch))
         return 0, len(batch)
 
 class GeoIP:

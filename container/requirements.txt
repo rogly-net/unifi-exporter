@@ -1,3 +1,4 @@
 # Add any Python dependencies here
 requests
 geoip2
+prometheus-client>=0.17

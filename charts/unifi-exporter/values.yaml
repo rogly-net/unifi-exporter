@@ -113,6 +113,16 @@ service:
   # # This sets the service annotations more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#annotations
   # annotations: {}
 
+# Prometheus metrics about the exporter itself, served at /metrics on each pod.
+metrics:
+  enabled: true
+  port: 9090
+  # Needs the Prometheus Operator CRDs, or a collector that reads them (e.g. Grafana Alloy).
+  podMonitor:
+    enabled: false
+    interval: 30s
+    labels: {}
+
 # Extra environment variables to be passed to the container.
 extraEnv: []
 

@@ -8,6 +8,7 @@ import queue
 import threading
 
 # Import custom modules
+from src import metrics
 from src.core import Core as core
 from src.core import LokiExporter as loki
 from src.core import GeoIP as geoip
@@ -93,7 +94,9 @@ def evaluate(message):
     if syslog_header and not cef_header:
         core().logger("debug", "main", "evaluate", "Message identified as syslog format")
         # Parse as syslog, increment corresponding counter
+        kind = "firewall" if ' DESCR="' in message else "syslog"
         cached_ip, result = syslog().parse(message, cached_ip)
+        metrics.MESSAGES.labels(kind, "parsed" if result else "failed").inc()
         if result is True:
             success_count += 1
             core().logger("debug", "main", "evaluate", "Syslog message parsed successfully.")
@@ -107,6 +110,7 @@ def evaluate(message):
         core().logger("debug", "main", "evaluate", "Message identified as CEF format.")
         # Parse as CEF, increment corresponding counter
         cached_ip, result = cef().parse(message, cached_ip)
+        metrics.MESSAGES.labels("cef", "parsed" if result else "failed").inc()
         if result is True:
             success_count += 1
             core().logger("debug", "main", "evaluate", "CEF message parsed successfully.")
@@ -122,6 +126,7 @@ def evaluate(message):
             return
         
         # Log unknown formats for investigation
+        metrics.MESSAGES.labels("unknown", "failed").inc()
         core().logger("error", "main", "evaluate", f"Unknown message type: {message}")
 
 def receive(sock, inbox):
@@ -138,10 +143,12 @@ def receive(sock, inbox):
             continue
         if not data or data == b"\x00":  # the container health check sends a null byte
             continue
+        metrics.LAST_MESSAGE.set_to_current_time()
         try:
             inbox.put_nowait((time.time_ns(), data))
         except queue.Full:
             dropped_count += 1
+            metrics.DROPPED.inc()
 
 def forward(inbox, done):
     """
@@ -173,6 +180,7 @@ def forward(inbox, done):
                 evaluate(message)
             except Exception as e:
                 failure_count += 1
+                metrics.MESSAGES.labels("unknown", "failed").inc()
                 core().logger("error", "main", "forward", f"Error evaluating message: {e}")
                 core().logger("error", "main", "forward", f"Message: {message}")
 
@@ -197,6 +205,7 @@ def serve(sock):
     Runs until asked to stop, then sends what is still queued.
     """
     inbox = queue.Queue(MAX_QUEUE)
+    metrics.QUEUE.set_function(inbox.qsize)
     done = threading.Event()
     sender = threading.Thread(target=run_forwarder, args=(inbox, done), name="Forwarder", daemon=True)
     sender.start()
@@ -262,6 +271,11 @@ def main():
         core().logger("debug", "main", "main", "Starting GeoIP database update thread.")
         geoip_thread = threading.Thread(target=database_update, daemon=True)
         geoip_thread.start()
+
+    metrics_port = int(os.getenv("METRICS_PORT", "9090"))
+    if metrics_port:  # 0 turns the endpoint off
+        metrics.serve(metrics_port)
+        core().logger("informational", "main", "main", f"Serving metrics on port {metrics_port}")
 
     # Set up a UDP socket to listen for syslog messages
     host = "0.0.0.0"
