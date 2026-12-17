@@ -12,7 +12,8 @@
       "destination_zone": "LOCAL",
       "action": "permit",
       "source_interface": "VLAN 40",
-      "protocol": "UDP"
+      "protocol": "UDP",
+      "direction": "internal"
     },
     "record": {
       "source_ip": "fe80::200:5eff:fe00:5302",
@@ -25,7 +26,9 @@
       "FLOWLBL": "771654",
       "source_port": "5353",
       "destination_port": "5353",
-      "netfilter_mark": "0x21940000"
+      "netfilter_mark": "0x21940000",
+      "source_service": "mdns",
+      "destination_service": "mdns"
     },
     "timestamp": "Dec 17 12:00:00"
   }

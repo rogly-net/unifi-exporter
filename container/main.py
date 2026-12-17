@@ -8,7 +8,7 @@ import queue
 import threading
 
 # Import custom modules
-from src import metrics
+from src import asn, metrics
 from src.core import Core as core
 from src.core import LokiExporter as loki
 from src.core import GeoIP as geoip
@@ -225,9 +225,11 @@ def database_update():
     """
     geo = geoip()
     core().logger("debug", "main", "database_update", "Starting GeoIP database update thread.")
+    asn.update()
     while not stop.wait(3600 * 12):  # every 12 hours
         core().logger("informational", "main", "database_update", "Checking if GeoIP database is up to date...")
         geo.update()
+        asn.update()
 
 def main():
     """

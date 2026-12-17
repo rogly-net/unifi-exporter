@@ -15,13 +15,14 @@ class FakeLoki(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", 0), Handler)
         self.statuses = []  # replies to give first; 204 afterwards
+        self.bodies = []  # text to reply with, in the same order
         self.delay = 0
         self.requests = []  # (client port, status, payload)
 
     def lines(self):
         """Log lines from the pushes that were accepted."""
         return [json.loads(line)["message"] for _, status, payload in self.requests if status == 204
-                for stream in payload["streams"] for _, line in stream["values"]]
+                for stream in payload["streams"] for _, line, *_ in stream["values"]]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -32,9 +33,11 @@ class Handler(BaseHTTPRequestHandler):
         time.sleep(self.server.delay)
         status = self.server.statuses.pop(0) if self.server.statuses else 204
         self.server.requests.append((self.client_address[1], status, payload))
+        body = self.server.bodies.pop(0).encode() if self.server.bodies else b""
         self.send_response(status)
-        self.send_header("Content-Length", "0")
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
+        self.wfile.write(body)
 
     def log_message(self, *args):
         pass

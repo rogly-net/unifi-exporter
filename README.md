@@ -72,6 +72,13 @@ Configuration Maps stored in `/app/config` directory of the container:
 
 # Quick Start
 
+## Enrichment
+- **Structured metadata:** addresses, ports, MACs and similar fields are also sent as Loki structured metadata, so `{service_name="firewall"} | source_ip="203.0.113.5"` works without parsing the line. They stay in the line too. If Loki refuses structured metadata, the exporter falls back to sending without it.
+- **Network owner** (`source_asn`, `source_organization`, and the same for the destination): from MaxMind's GeoLite2 ASN database, with the same credentials as GeoIP.
+- **Service names** (`source_service`, `destination_service`): the usual name of well-known TCP and UDP ports.
+- **Direction** label (`inbound`, `outbound`, `internal`): from the firewall zones, and `inbound` for DNAT port forwards.
+- **Port forward rule** label: the rule's name as UniFi logs it.
+
 ## Metrics
 Prometheus metrics are served at `/metrics` on `METRICS_PORT`, all prefixed `unifi_exporter_`: messages by type and parse result, dropped messages, records sent to and rejected by Loki, retries, push duration, delivery delay, queue depth, the time of the last message and the date of the GeoIP database.
 

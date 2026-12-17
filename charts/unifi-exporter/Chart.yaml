@@ -2,8 +2,8 @@ apiVersion: v2
 name: unifi-exporter
 description: A Helm chart for deploying the Unifi Exporter to Kubernetes.
 type: application
-version: 1.2.1
-appVersion: "v1.0.9"
+version: 1.3.0
+appVersion: "v1.1.0"
 dependencies:
   - name: loki
     alias: loki

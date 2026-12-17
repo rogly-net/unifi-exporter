@@ -12,7 +12,8 @@
       "destination_zone": "WAN",
       "action": "permit",
       "destination_interface": "eth9.3242",
-      "protocol": "ICMP"
+      "protocol": "ICMP",
+      "direction": "outbound"
     },
     "record": {
       "source_ip": "192.0.2.10",

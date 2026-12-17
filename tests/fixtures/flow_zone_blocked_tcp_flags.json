@@ -12,7 +12,8 @@
       "destination_zone": "LOCAL",
       "action": "deny",
       "source_interface": "eth8",
-      "protocol": "TCP"
+      "protocol": "TCP",
+      "direction": "inbound"
     },
     "record": {
       "source_ip": "198.51.100.7",
@@ -36,7 +37,8 @@
         "FIN"
       ],
       "tcp_urgent_pointer": "0",
-      "netfilter_mark": "0x21960000"
+      "netfilter_mark": "0x21960000",
+      "destination_service": "https"
     },
     "timestamp": "Dec 17 12:00:00"
   }

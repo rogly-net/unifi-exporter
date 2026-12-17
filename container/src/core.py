@@ -477,7 +477,7 @@ class Map:
         """
         return load_json("config/flow_fields.json").get(flow, flow)
 
-    def portforward(self, rule: str) -> str:
+    def portforward(self, rule: str, default: str = "unknown") -> str:
         """
         Converts a port-forwarding rule string into a human-readable description.
 
@@ -497,7 +497,7 @@ class Map:
             if key in rule:
                 return value
 
-        return "unknown"
+        return default
 
 class LokiExporter:
     """
@@ -510,7 +510,17 @@ class LokiExporter:
     ATTEMPTS = 5
     RETRY_DELAY = 1.0  # seconds, multiplied by the attempt number
 
-    pending = []  # (labels, timestamp in ns, log line)
+    # Fields also sent as structured metadata, so they can be filtered on without parsing the line
+    METADATA = frozenset((
+        "source_ip", "destination_ip", "source_port", "destination_port", "source_mac", "destination_mac",
+        "source_dns", "destination_dns", "source_asn", "destination_asn", "source_organization",
+        "destination_organization", "source_service", "destination_service", "client_ip", "client_mac",
+        "client_hostname", "src_client_ip", "src_client_mac", "dst_client_mac", "dst_domain",
+        "ips_signature", "ips_signature_id", "device_ip", "device_mac", "device_name",
+    ))
+    metadata_accepted = True  # false once Loki refuses it
+
+    pending = []  # (labels, timestamp in ns, log line, structured metadata)
     received_ns = None  # when the message being parsed arrived
     session = requests.Session()
 
@@ -527,7 +537,8 @@ class LokiExporter:
             record["source_timestamp"] = timestamp
         labels["job"] = "unifi-exporter"
         received = LokiExporter.received_ns or time.time_ns()
-        LokiExporter.pending.append((dict(labels), str(received), json.dumps(record)))
+        metadata = {key: str(value)[:1024] for key, value in record.items() if key in self.METADATA and value}
+        LokiExporter.pending.append((dict(labels), str(received), json.dumps(record), metadata))
         return cached_ip, True
 
     def flush(self) -> tuple:
@@ -539,13 +550,17 @@ class LokiExporter:
         batch, LokiExporter.pending = LokiExporter.pending, []
         if not batch:
             return 0, 0
-        oldest_ns = min(int(timestamp) for _, timestamp, _ in batch)
+        oldest_ns = min(int(entry[1]) for entry in batch)
 
-        streams = {}
-        for labels, timestamp, line in batch:
-            key = tuple(sorted(labels.items()))
-            streams.setdefault(key, {"stream": labels, "values": []})["values"].append([timestamp, line])
-        payload = {"streams": list(streams.values())}
+        def build(with_metadata: bool) -> dict:
+            streams = {}
+            for labels, timestamp, line, metadata in batch:
+                key = tuple(sorted(labels.items()))
+                value = [timestamp, line, metadata] if with_metadata and metadata else [timestamp, line]
+                streams.setdefault(key, {"stream": labels, "values": []})["values"].append(value)
+            return {"streams": list(streams.values())}
+
+        payload = build(LokiExporter.metadata_accepted)
 
         if self.url == "TESTING":
             with open("testing/output.json", "a") as output_file:
@@ -561,6 +576,13 @@ class LokiExporter:
                     metrics.DELAY_SECONDS.observe((time.time_ns() - oldest_ns) / 1e9)
                     return len(batch), 0
                 error = f"{response.status_code}: {response.text[:300]}"
+                if (response.status_code == 400 and LokiExporter.metadata_accepted
+                        and "structured metadata" in response.text.lower()):
+                    # This Loki does not take structured metadata: send without it from now on
+                    LokiExporter.metadata_accepted = False
+                    Core().logger("error", "loki-exporter", "flush", "Loki refused structured metadata; sending without it.")
+                    payload = build(False)
+                    continue
                 if response.status_code != 429 and response.status_code < 500:
                     break  # Loki rejected the content; sending it again would not help
             except requests.RequestException as e:
