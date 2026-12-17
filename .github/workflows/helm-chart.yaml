@@ -45,7 +45,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
-          version=$(helm show chart "$CHART_DIR" | awk '$1 == "version:" {print $2}')
+          version=$(helm show chart "$CHART_DIR" | awk '/^version:/ {print $2}')
           echo "$GH_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           if helm show chart "oci://$registry/unifi-exporter" --version "$version" >/dev/null 2>&1; then
             echo "unifi-exporter $version is already published" >> "$GITHUB_STEP_SUMMARY"
