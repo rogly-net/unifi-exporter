@@ -52,6 +52,7 @@ def test_public_addresses_are_enriched(app, monkeypatch):
         def to_dict(self):
             return {"country": {"iso_code": "AU", "names": {"en": "Australia"}},
                     "continent": {"code": "OC", "names": {"en": "Oceania"}},
+                    "subdivisions": [{"iso_code": "NSW", "names": {"en": "New South Wales"}}],
                     "location": {"latitude": -33.5, "longitude": 151.2}}
 
     class Reader:
@@ -62,4 +63,5 @@ def test_public_addresses_are_enriched(app, monkeypatch):
     monkeypatch.setattr(core.os.path, "exists", lambda path: True)
     found = core.GeoIP().lookup("1.1.1.1")
     assert (found.country, found.continent, found.latitude) == ("AU", "OC", -33.5)
+    assert found.subdivision == "NSW"
     assert core.GeoIP().lookup("192.168.1.1") is None

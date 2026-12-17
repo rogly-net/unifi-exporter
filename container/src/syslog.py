@@ -203,11 +203,12 @@ class Syslog:
                             self.record[key] = value
                         
                         if key == "mac_address":
-                            # Check the length of the MAC Address
-                            if len(value) == 41:
-                                mac_address_array = value.split(':')
-                                self.record["source_mac"] = ':'.join(mac_address_array[0:6])
-                                self.record["destination_mac"] = ':'.join(mac_address_array[6:12])
+                            # Netfilter logs the Ethernet header: destination, source,
+                            # then the type (and a VLAN tag, when there is one).
+                            octets = value.split(':')
+                            if len(octets) >= 14:
+                                self.record["destination_mac"] = ':'.join(octets[0:6])
+                                self.record["source_mac"] = ':'.join(octets[6:12])
                                 del self.record["mac_address"]
                         
                         elif key == "source_ip" and os.getenv("GEOIP_ACCOUNT_ID") and os.getenv("GEOIP_LICENSE_KEY"):

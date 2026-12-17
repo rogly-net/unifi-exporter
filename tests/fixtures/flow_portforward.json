@@ -16,8 +16,8 @@
       "protocol": "TCP"
     },
     "record": {
-      "source_mac": "00:00:5e:00:53:01",
-      "destination_mac": "00:00:5e:00:53:02",
+      "source_mac": "00:00:5e:00:53:02",
+      "destination_mac": "00:00:5e:00:53:01",
       "source_ip": "198.51.100.7",
       "destination_ip": "192.0.2.10",
       "length": "60",
