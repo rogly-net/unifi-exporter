@@ -1,3 +1,4 @@
+import concurrent.futures
 import functools
 import time
 import threading
@@ -10,6 +11,7 @@ import requests
 import tarfile
 import ipaddress
 import geoip2.database
+import geoip2.errors
 
 @functools.lru_cache(maxsize=None)
 def load_json(path: str) -> dict:
@@ -23,6 +25,59 @@ def load_list(path: str) -> tuple:
     """A one-entry-per-line config file, read once."""
     with open(path) as config:
         return tuple(config.read().splitlines())
+
+
+class Resolver:
+    """
+    Reverse DNS that never holds up delivery for long.
+
+    Lookups run in the background and are cached. Callers wait for them only until
+    the deadline shared by the current batch; after that they get the address.
+    """
+
+    BUDGET = 0.1  # seconds of waiting allowed per batch
+    TTL = 3600
+    MAX_ENTRIES = 10000
+
+    def __init__(self):
+        self.pool = concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="Resolver")
+        self.cache = {}  # ip -> (future, expiry)
+        self.deadline = 0.0
+
+    def new_batch(self):
+        self.deadline = time.monotonic() + self.BUDGET
+
+    def name(self, ip: str) -> str:
+        now = time.monotonic()
+        entry = self.cache.get(ip)
+        if entry is None or entry[1] < now:
+            if len(self.cache) >= self.MAX_ENTRIES:
+                self.cache.clear()
+            entry = self.cache[ip] = (self.pool.submit(self._lookup, ip), now + self.TTL)
+        try:
+            return entry[0].result(timeout=max(0.0, self.deadline - now))
+        except concurrent.futures.TimeoutError:
+            return ip
+
+    @staticmethod
+    def _lookup(ip: str) -> str:
+        try:
+            return socket.gethostbyaddr(ip)[0]
+        except OSError:  # no PTR record, or the resolver failed
+            return ip
+
+
+resolver = Resolver()
+
+
+@functools.lru_cache(maxsize=1)
+def _open_database(path: str, modified: float):
+    return geoip2.database.Reader(path)
+
+
+def database_reader(path: str = "database/geoip.mmdb"):
+    """The open GeoIP database. It is reopened only after the file is replaced."""
+    return _open_database(path, os.path.getmtime(path))
 
 
 class Core:
@@ -402,14 +457,7 @@ class Map:
             str: The resolved hostname if successful, or the original IP address
             if the resolution fails or an error occurs.
         """
-        try:
-            hostname = socket.gethostbyaddr(ip)[0]
-            return hostname
-        except socket.herror:
-            return ip
-        except Exception as e:
-            Core().logger("error", "Map", "ip", f"Error resolving IP '{ip}': {e}")
-            return ip
+        return resolver.name(ip)
         
     def flow(self, flow: str) -> str:
         """
@@ -653,8 +701,9 @@ class GeoIP:
                     with tarfile.open("database/geoip.tar.gz", "r:gz") as tar:
                         for member in tar.getmembers():
                             if member.name.endswith(".mmdb"):
-                                member.name = "geoip.mmdb"
-                                tar.extract(member, path="./database")
+                                member.name = "geoip.mmdb.new"
+                                tar.extract(member, path="./database", filter="data")
+                                os.replace("database/geoip.mmdb.new", "database/geoip.mmdb")
                                 break
 
                     os.remove("database/geoip.tar.gz")
@@ -835,31 +884,32 @@ class GeoIP:
         
         # Open the GeoIP database
         try:
-            with geoip2.database.Reader("database/geoip.mmdb") as database:
-                # Perform the lookup
-                client = database.city(ip)
-                data = client.to_dict()
+            # Perform the lookup
+            client = database_reader().city(ip)
+            data = client.to_dict()
 
-                # Extract only english names from the data
-                for key, value in data.items():
-                    try:
-                        if isinstance(value, list):
-                            for sub_item in value:
-                                if isinstance(sub_item, dict):
-                                    try:
-                                        sub_item['name'] = sub_item['names']['en']
-                                        del sub_item['names']
-                                    except KeyError:
-                                        continue
-                        else:
-                            try:
-                                data[key]["name"] = data[key]['names']['en']
-                                del data[key]['names']
-                            except KeyError:
-                                continue
-                    except Exception as e:
-                        Core().logger("error", "geoip", "lookup", f"Error extracting names from GeoIP data: {e}")
-                        continue
+            # Extract only english names from the data
+            for key, value in data.items():
+                try:
+                    if isinstance(value, list):
+                        for sub_item in value:
+                            if isinstance(sub_item, dict):
+                                try:
+                                    sub_item['name'] = sub_item['names']['en']
+                                    del sub_item['names']
+                                except KeyError:
+                                    continue
+                    else:
+                        try:
+                            data[key]["name"] = data[key]['names']['en']
+                            del data[key]['names']
+                        except KeyError:
+                            continue
+                except Exception as e:
+                    Core().logger("error", "geoip", "lookup", f"Error extracting names from GeoIP data: {e}")
+                    continue
+        except geoip2.errors.AddressNotFoundError:
+            return None
         except Exception as e:
             Core().logger("error", "geoip", "lookup", f"Error opening GeoIP database: {e}")
             return None

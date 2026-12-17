@@ -11,6 +11,7 @@ import threading
 from src.core import Core as core
 from src.core import LokiExporter as loki
 from src.core import GeoIP as geoip
+from src.core import resolver
 from src.cef import Cef as cef
 from src.syslog import Syslog as syslog
 
@@ -163,6 +164,7 @@ def forward(inbox, done):
             except queue.Empty:
                 break
 
+        resolver.new_batch()
         for received_ns, data in batch:
             loki.received_ns = received_ns
             message = data.decode("utf-8", errors="replace").strip()
@@ -177,13 +179,25 @@ def forward(inbox, done):
         sent_count += sent
         send_failed_count += failed
 
+def run_forwarder(inbox, done):
+    """
+    forward(), stopping the whole app if it dies, so that it gets restarted
+    instead of receiving messages that are never sent.
+    """
+    try:
+        forward(inbox, done)
+    finally:
+        if not done.is_set():
+            core().logger("critical", "main", "forward", "The forwarder stopped; shutting down.")
+            stop.set()
+
 def serve(sock):
     """
     Runs until asked to stop, then sends what is still queued.
     """
     inbox = queue.Queue(MAX_QUEUE)
     done = threading.Event()
-    sender = threading.Thread(target=forward, args=(inbox, done), name="Forwarder", daemon=True)
+    sender = threading.Thread(target=run_forwarder, args=(inbox, done), name="Forwarder", daemon=True)
     sender.start()
     try:
         receive(sock, inbox)

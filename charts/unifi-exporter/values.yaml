@@ -16,6 +16,9 @@ config:
   geoip:
     accountId: ""   # Required for GeoIP lookups.
     licenseKey: ""  # Required for GeoIP lookups.
+    # Name of a Secret with keys GEOIP_ACCOUNT_ID and GEOIP_LICENSE_KEY. Use it
+    # instead of the two values above to keep the key out of the pod spec.
+    existingSecret: ""
 
 # This section is for configuring the Grafana dashboards.
 # If you are using the Grafana sidecar, you can enable this section to automatically create dashboards.
