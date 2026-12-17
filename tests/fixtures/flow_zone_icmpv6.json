@@ -13,7 +13,8 @@
       "action": "permit",
       "source_interface": "VLAN 20",
       "destination_interface": "eth9.3242",
-      "protocol": "ICMPv6"
+      "protocol": "ICMPv6",
+      "direction": "outbound"
     },
     "record": {
       "source_ip": "2001:db8::7",

@@ -13,7 +13,8 @@
       "portforward_id": "5",
       "portforward_rule": "torrent",
       "source_interface": "eth8",
-      "protocol": "UDP"
+      "protocol": "UDP",
+      "direction": "inbound"
     },
     "record": {
       "source_ip": "198.51.100.7",

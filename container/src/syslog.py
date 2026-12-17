@@ -1,6 +1,7 @@
 import src.core as core
 import os
 import re
+from src import asn, services
 
 class Syslog:
     """
@@ -121,6 +122,19 @@ class Syslog:
         else:
             self.core.logger("error", "syslog", "generic", f"Next field not found in message: {message}")
             return
+
+    def enrich(self):
+        """Adds the service behind each port, and the network that owns each public address."""
+        if self.record.get("protocol", self.labels.get("protocol")) in ("TCP", "UDP"):
+            for side in ("source", "destination"):
+                service = services.name(self.record.get(f"{side}_port"))
+                if service:
+                    self.record[f"{side}_service"] = service
+        if os.getenv("GEOIP_ACCOUNT_ID") and os.getenv("GEOIP_LICENSE_KEY"):
+            for side in ("source", "destination"):
+                owner = asn.lookup(self.record.get(f"{side}_ip", ""))
+                if owner:
+                    self.record[f"{side}_asn"], self.record[f"{side}_organization"] = str(owner[0]), owner[1]
 
     def flow(self, message: str) -> Log:
         """
@@ -271,7 +285,7 @@ class Syslog:
                 except Exception as e:
                     self.core.logger("error", "syslog", "flow", f"Error mapping flow keys: {e}")
                     return
-            # Enrich Logs
+            self.enrich()
             return self.Log(self.record, self.labels)
 
         def portforward(message: str) -> Syslog.Log:
@@ -303,7 +317,9 @@ class Syslog:
                 rule_name = self.core.extract(forward_details.cleaned, r"DESCR=\"(?:PortForward\s+\w+\s+\[(.+?)\]?)\"", 1)
                 if rule_name:
                     # Map the rule name to a label
-                    self.labels["portforward_rule"] = self.map.portforward(rule_name.value)
+                    self.labels["portforward_rule"] = self.map.portforward(rule_name.value, default=rule_name.value)
+                    if self.labels["portforward_type"] == "DNAT":
+                        self.labels["direction"] = "inbound"
                     log = common(rule_name.cleaned)
                     return log
                 else:
@@ -335,6 +351,13 @@ class Syslog:
                 if len(zones) == 2:
                     self.labels["source_zone"] = zones[0]
                     self.labels["destination_zone"] = zones[1]
+                    # Traffic is inbound when it comes from the internet, outbound when it goes there
+                    if zones[0] == "WAN" and zones[1] != "WAN":
+                        self.labels["direction"] = "inbound"
+                    elif zones[1] == "WAN":
+                        self.labels["direction"] = "outbound"
+                    else:
+                        self.labels["direction"] = "internal"
                     description = self.core.extract(zone_info.cleaned, r"DESCR=\"(.+)\"", 1)
                     if description:
                         if "allow" in description.value.lower():

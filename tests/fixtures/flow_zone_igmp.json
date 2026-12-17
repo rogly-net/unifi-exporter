@@ -12,7 +12,8 @@
       "destination_zone": "LOCAL",
       "action": "permit",
       "source_interface": "VLAN 0",
-      "protocol": "IGMP"
+      "protocol": "IGMP",
+      "direction": "internal"
     },
     "record": {
       "source_ip": "192.0.2.10",

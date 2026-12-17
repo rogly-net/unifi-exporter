@@ -11,9 +11,10 @@
       "portforward_stage": "PREROUTING",
       "portforward_type": "DNAT",
       "portforward_id": "5",
-      "portforward_rule": "unknown",
+      "portforward_rule": "ExampleApp",
       "source_interface": "eth8",
-      "protocol": "TCP"
+      "protocol": "TCP",
+      "direction": "inbound"
     },
     "record": {
       "source_ip": "198.51.100.7",

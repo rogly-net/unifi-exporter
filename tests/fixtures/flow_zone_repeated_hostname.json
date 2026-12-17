@@ -12,7 +12,8 @@
       "destination_zone": "LAN",
       "action": "permit",
       "destination_interface": "VLAN 0",
-      "protocol": "UDP"
+      "protocol": "UDP",
+      "direction": "internal"
     },
     "record": {
       "source_ip": "192.0.2.10",
@@ -27,7 +28,8 @@
       "destination_port": "514",
       "UID": "0",
       "GID": "0",
-      "netfilter_mark": "0x21960000"
+      "netfilter_mark": "0x21960000",
+      "destination_service": "syslog"
     },
     "timestamp": "Dec 17 01:40:57"
   }
