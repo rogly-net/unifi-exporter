@@ -1,0 +1,36 @@
+{
+  "message": "<13>Dec 17 12:00:00 UDM-Pro UDM-Pro [LOCAL_WAN-A-2147483647] DESCR=\"[LOCAL_WAN]Allow All Traffic\" IN= OUT=eth9.3242 MAC= SRC=192.0.2.10 DST=198.51.100.7 LEN=29 TOS=00 PREC=0x00 TTL=64 ID=47925 DF PROTO=ICMP TYPE=8 CODE=0 ID=5770 SEQ=6880 UID=0 GID=0 MARK=0x21940000",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "service_name": "firewall",
+      "facility": "user",
+      "level": "notice",
+      "hostname": "UDM-Pro",
+      "type": "flow",
+      "source_zone": "LOCAL",
+      "destination_zone": "WAN",
+      "action": "permit",
+      "destination_interface": "eth9.3242",
+      "protocol": "ICMP"
+    },
+    "record": {
+      "source_ip": "192.0.2.10",
+      "destination_ip": "198.51.100.7",
+      "length": "29",
+      "type_of_service": "00",
+      "precedence": "0x00",
+      "time_to_live": "64",
+      "packet_id": "47925",
+      "dont_fragment": "true",
+      "ip_type": "8",
+      "ip_code": "0",
+      "icmp_id": "5770",
+      "icmp_sequence_number": "6880",
+      "UID": "0",
+      "GID": "0",
+      "netfilter_mark": "0x21940000"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

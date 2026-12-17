@@ -1,0 +1,35 @@
+{
+  "message": "<13>Dec 17 12:00:00 UDM-Pro UDM-Pro [LAN_WAN-A-2147483647] DESCR=\"[LAN_WAN]Allow All Traffic\" IN=br20 OUT=eth9.3242 MAC=00:00:5e:00:53:01:00:00:5e:00:53:02:86:dd SRC=2001:db8::7 DST=2001:db8:1::10 LEN=112 TC=0 HOPLIMIT=2 FLOWLBL=0 PROTO=ICMPv6 TYPE=128 CODE=0 ID=1 SEQ=3043 MARK=0x21940000",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "service_name": "firewall",
+      "facility": "user",
+      "level": "notice",
+      "hostname": "UDM-Pro",
+      "type": "flow",
+      "source_zone": "LAN",
+      "destination_zone": "WAN",
+      "action": "permit",
+      "source_interface": "VLAN 20",
+      "destination_interface": "eth9.3242",
+      "protocol": "ICMPv6"
+    },
+    "record": {
+      "source_ip": "2001:db8::7",
+      "destination_ip": "2001:db8:1::10",
+      "destination_mac": "00:00:5e:00:53:01",
+      "source_mac": "00:00:5e:00:53:02",
+      "length": "112",
+      "TC": "0",
+      "HOPLIMIT": "2",
+      "FLOWLBL": "0",
+      "ip_type": "128",
+      "ip_code": "0",
+      "icmp_id": "1",
+      "icmp_sequence_number": "3043",
+      "netfilter_mark": "0x21940000"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

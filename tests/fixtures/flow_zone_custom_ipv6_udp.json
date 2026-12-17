@@ -1,0 +1,32 @@
+{
+  "message": "<13>Dec 17 12:00:00 UDM-Pro UDM-Pro [CUSTOM1_LOCAL-A-30000] DESCR=\"[CUSTOM1_LOCAL]Allow mDNS\" IN=br40 OUT= MAC=00:00:5e:00:53:01:00:00:5e:00:53:02:86:dd SRC=fe80::200:5eff:fe00:5302 DST=ff02::fb LEN=81 TC=0 HOPLIMIT=255 FLOWLBL=771654 PROTO=UDP SPT=5353 DPT=5353 LEN=41 MARK=0x21940000",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "service_name": "firewall",
+      "facility": "user",
+      "level": "notice",
+      "hostname": "UDM-Pro",
+      "type": "flow",
+      "source_zone": "CUSTOM1",
+      "destination_zone": "LOCAL",
+      "action": "permit",
+      "source_interface": "VLAN 40",
+      "protocol": "UDP"
+    },
+    "record": {
+      "source_ip": "fe80::200:5eff:fe00:5302",
+      "destination_ip": "ff02::fb",
+      "destination_mac": "00:00:5e:00:53:01",
+      "source_mac": "00:00:5e:00:53:02",
+      "length": "41",
+      "TC": "0",
+      "HOPLIMIT": "255",
+      "FLOWLBL": "771654",
+      "source_port": "5353",
+      "destination_port": "5353",
+      "netfilter_mark": "0x21940000"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

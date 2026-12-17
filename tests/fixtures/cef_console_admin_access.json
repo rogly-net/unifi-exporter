@@ -1,0 +1,25 @@
+{
+  "message": "Dec 17 12:00:00 UDM-Pro CEF:0|Ubiquiti|UniFi OS|6.1.11|1000|Admin Accessed UniFi OS|1|UNIFIhost=Example Gateway UNIFIadmin=Alex UNIFIaccessMethod=web UNIFIutcTime=2026-12-17T18:00:00.000Z msg=Alex accessed UniFi OS.",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "UDM-Pro",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi OS",
+      "device_version": "6.1.11",
+      "device_event_class_id": "1000",
+      "event_name": "Admin Accessed UniFi OS",
+      "severity": "1",
+      "level": "informational",
+      "host": "Example Gateway",
+      "admin": "Alex",
+      "access_method": "web"
+    },
+    "record": {
+      "utc_time": "2026-12-17T18:00:00.000Z",
+      "message": "Alex accessed UniFi OS."
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

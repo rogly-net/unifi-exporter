@@ -1,0 +1,31 @@
+{
+  "message": "<13>Dec 17 12:00:00 UDM-Pro UDM-Pro [LAN_LOCAL-A-2147483647] DESCR=\"[LAN_LOCAL]Allow All Traffic\" IN=br0 OUT= MAC=00:00:5e:00:53:01:00:00:5e:00:53:02:08:00 SRC=192.0.2.10 DST=224.0.0.22 LEN=32 TOS=00 PREC=0x00 TTL=1 ID=64526 PROTO=2 MARK=0x21940000",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "service_name": "firewall",
+      "facility": "user",
+      "level": "notice",
+      "hostname": "UDM-Pro",
+      "type": "flow",
+      "source_zone": "LAN",
+      "destination_zone": "LOCAL",
+      "action": "permit",
+      "source_interface": "VLAN 0",
+      "protocol": "IGMP"
+    },
+    "record": {
+      "source_ip": "192.0.2.10",
+      "destination_ip": "224.0.0.22",
+      "destination_mac": "00:00:5e:00:53:01",
+      "source_mac": "00:00:5e:00:53:02",
+      "length": "32",
+      "type_of_service": "00",
+      "precedence": "0x00",
+      "time_to_live": "1",
+      "packet_id": "64526",
+      "netfilter_mark": "0x21940000"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

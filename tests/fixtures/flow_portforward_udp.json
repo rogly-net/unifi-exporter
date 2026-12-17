@@ -1,0 +1,34 @@
+{
+  "message": "<13>Dec 17 12:00:00 UDM-Pro UDM-Pro [PREROUTING-DNAT-5] DESCR=\"PortForward DNAT [Tor]\" IN=eth8 OUT= MAC=00:00:5e:00:53:01:00:00:5e:00:53:02:08:00 SRC=198.51.100.7 DST=192.0.2.10 LEN=132 TOS=00 PREC=0x00 TTL=45 ID=19889 PROTO=UDP SPT=16732 DPT=49152 LEN=112 MARK=0x21960000",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "service_name": "firewall",
+      "facility": "user",
+      "level": "notice",
+      "hostname": "UDM-Pro",
+      "type": "portforward",
+      "portforward_stage": "PREROUTING",
+      "portforward_type": "DNAT",
+      "portforward_id": "5",
+      "portforward_rule": "torrent",
+      "source_interface": "eth8",
+      "protocol": "UDP"
+    },
+    "record": {
+      "source_ip": "198.51.100.7",
+      "destination_ip": "192.0.2.10",
+      "destination_mac": "00:00:5e:00:53:01",
+      "source_mac": "00:00:5e:00:53:02",
+      "length": "112",
+      "type_of_service": "00",
+      "precedence": "0x00",
+      "time_to_live": "45",
+      "packet_id": "19889",
+      "source_port": "16732",
+      "destination_port": "49152",
+      "netfilter_mark": "0x21960000"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

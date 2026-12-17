@@ -1,0 +1,17 @@
+{
+  "message": "<4>Dec 17 12:00:00 ExampleModem 00005e005303,U7-Pro-8.9.5+21857: kernel: gre1: assigned cached ifindex: 15",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "type": "generic",
+      "service_name": "kernel",
+      "facility": "kernel",
+      "level": "warning",
+      "hostname": "ExampleModem"
+    },
+    "record": {
+      "message": "gre1: assigned cached ifindex: 15"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}
