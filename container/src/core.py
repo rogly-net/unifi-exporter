@@ -516,7 +516,7 @@ class LokiExporter:
         "source_dns", "destination_dns", "source_asn", "destination_asn", "source_organization",
         "destination_organization", "source_service", "destination_service", "client_ip", "client_mac",
         "client_hostname", "src_client_ip", "src_client_mac", "dst_client_mac", "dst_domain",
-        "ips_signature", "ips_signature_id", "device_ip", "device_mac", "device_name",
+        "ips_signature", "ips_signature_id", "device_ip", "device_mac", "device_name", "dns_domain",
     ))
     metadata_accepted = True  # false once Loki refuses it
 
@@ -539,6 +539,7 @@ class LokiExporter:
         received = LokiExporter.received_ns or time.time_ns()
         metadata = {key: str(value)[:1024] for key, value in record.items() if key in self.METADATA and value}
         LokiExporter.pending.append((dict(labels), str(received), json.dumps(record), metadata))
+        metrics.record(labels)
         return cached_ip, True
 
     def flush(self) -> tuple:

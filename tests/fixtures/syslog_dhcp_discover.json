@@ -1,0 +1,21 @@
+{
+  "message": "<30>Dec 17 12:00:00 UDM-Pro UDM-Pro dnsmasq-dhcp[200]: DHCPDISCOVER(br0) 00:00:5e:00:53:12",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "type": "generic",
+      "service_name": "dnsmasq-dhcp",
+      "facility": "daemon",
+      "level": "informational",
+      "hostname": "UDM-Pro",
+      "dhcp_message": "DHCPDISCOVER",
+      "dhcp_interface": "br0"
+    },
+    "record": {
+      "service_id": "200",
+      "client_mac": "00:00:5e:00:53:12",
+      "message": "DHCPDISCOVER(br0) 00:00:5e:00:53:12"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

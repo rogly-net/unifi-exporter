@@ -18,7 +18,9 @@
       "wifi_rssi": "-77",
       "duration": "6m 22s",
       "usage_down": "11.78 KB",
-      "message": "Disconnected."
+      "message": "Disconnected.",
+      "usage_down_bytes": 11780,
+      "duration_seconds": 382
     },
     "timestamp": "Dec  6 12:00:00"
   }

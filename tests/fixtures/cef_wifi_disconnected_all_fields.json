@@ -39,7 +39,10 @@
       "duration": "6m 22s",
       "usage_down": "11.78 KB",
       "usage_up": "4.46 KB",
-      "message": "Example Watch disconnected from Example WiFi. Time Connected: 6m 22s. Data Used: 4.46 KB (up) / 11.78 KB (down). Last Connected To: Example AP at -77 dBm."
+      "message": "Example Watch disconnected from Example WiFi. Time Connected: 6m 22s. Data Used: 4.46 KB (up) / 11.78 KB (down). Last Connected To: Example AP at -77 dBm.",
+      "usage_up_bytes": 4460,
+      "usage_down_bytes": 11780,
+      "duration_seconds": 382
     },
     "timestamp": null
   }

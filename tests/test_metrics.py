@@ -2,6 +2,7 @@
 import urllib.request
 
 from test_delivery import LINE, exporter, loki, wait_for  # noqa: F401  (fixtures)
+from test_parser import parse  # noqa: F401  (fixture)
 
 
 def value(name, **labels):
@@ -39,6 +40,27 @@ def test_rejected_records_are_counted(exporter, loki):  # noqa: F811
     wait_for(lambda: loki.requests)
     stop()
     assert value("unifi_exporter_loki_records_total", result="failed") == before + 1
+
+
+def test_flows_and_events_are_counted_by_what_they_are(parse):
+    from prometheus_client import REGISTRY
+
+    def count(name, **labels):
+        return REGISTRY.get_sample_value(name, labels) or 0
+
+    flow = {"type": "flow", "direction": "inbound", "action": "deny", "source_zone": "WAN",
+            "destination_zone": "LOCAL", "protocol": "TCP"}
+    event = {"event_name": "WiFi Client Disconnected", "category": "Client Devices", "level": "informational"}
+    before = (count("unifi_exporter_flows_total", **flow), count("unifi_exporter_cef_events_total", **event),
+              count("unifi_exporter_dhcp_messages_total", message="DHCPACK"))
+
+    from src import metrics
+
+    metrics.record({"service_name": "firewall", **flow})
+    metrics.record({"type": "cef", **event})
+    metrics.record({"dhcp_message": "DHCPACK"})
+    assert (count("unifi_exporter_flows_total", **flow), count("unifi_exporter_cef_events_total", **event),
+            count("unifi_exporter_dhcp_messages_total", message="DHCPACK")) == tuple(n + 1 for n in before)
 
 
 def test_endpoint_serves_metrics(app):
