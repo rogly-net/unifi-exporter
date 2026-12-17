@@ -1,0 +1,25 @@
+{
+  "message": "<14>Dec  6 12:00:00 UDM Pro CEF:0|Ubiquiti|UniFi Network|9.3.33|401|WiFi Client Disconnected|2|UNIFIclientIP=192.0.2.50 UNIFIWiFiRssi=-77 UNIFIduration=6m 22s UNIFIusageDown=11.78 KB msg=Disconnected.",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "UDM-Pro",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi Network",
+      "device_version": "9.3.33",
+      "device_event_class_id": "401",
+      "event_name": "WiFi Client Disconnected",
+      "severity": "2",
+      "level": "informational"
+    },
+    "record": {
+      "client_ip": "192.0.2.50",
+      "wifi_rssi": "-77",
+      "duration": "6m 22s",
+      "usage_down": "11.78 KB",
+      "message": "Disconnected."
+    },
+    "timestamp": "Dec  6 12:00:00"
+  }
+}

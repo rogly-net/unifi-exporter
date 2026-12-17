@@ -1,13 +1,18 @@
 {
-    "0": "emergency",
-    "1": "alert",
-    "2": "alert",
-    "3": "critical",
-    "4": "error",
+    "0": "informational",
+    "1": "informational",
+    "2": "informational",
+    "3": "notice",
+    "4": "warning",
     "5": "warning",
     "6": "warning",
-    "7": "notice",
-    "8": "informational",
-    "9": "informational",
-    "10": "debug"
+    "7": "error",
+    "8": "error",
+    "9": "critical",
+    "10": "critical",
+    "Unknown": "unknown",
+    "Low": "informational",
+    "Medium": "warning",
+    "High": "error",
+    "Very-High": "critical"
 }

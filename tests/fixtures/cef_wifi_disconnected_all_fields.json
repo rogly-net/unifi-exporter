@@ -1,0 +1,46 @@
+{
+  "message": "CEF:0|Ubiquiti|UniFi Network|9.3.33|401|WiFi Client Disconnected|2|UNIFIcategory=Monitoring UNIFIsubCategory=WiFi UNIFIhost=Example Gateway UNIFIlastConnectedToDeviceName=Example AP UNIFIlastConnectedToDeviceIp=192.0.2.5 UNIFIlastConnectedToDeviceMac=00:00:5e:00:53:10 UNIFIlastConnectedToDeviceModel=U7-Pro UNIFIlastConnectedToDeviceVersion=8.0.9 UNIFIclientAlias=Example Watch UNIFIclientHostname=Example Watch Host UNIFIclientIp=192.0.2.178 UNIFIclientMac=00:00:5e:00:53:11 UNIFIwifiChannel=153 UNIFIwifiChannelWidth=20 UNIFIwifiName=Example WiFi UNIFIwifiBand=na UNIFIwifiAirtimeUtilization=14 UNIFIwifiInterference=9 UNIFIlastConnectedToWiFiRssi=-77 UNIFIduration=6m 22s UNIFIusageDown=11.78 KB UNIFIusageUp=4.46 KB UNIFInetworkName=Example Network UNIFInetworkSubnet=192.0.2.0/24 UNIFInetworkVlan=10 msg=Example Watch disconnected from Example WiFi. Time Connected: 6m 22s. Data Used: 4.46 KB (up) / 11.78 KB (down). Last Connected To: Example AP at -77 dBm.",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "Example-Gateway",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi Network",
+      "device_version": "9.3.33",
+      "device_event_class_id": "401",
+      "event_name": "WiFi Client Disconnected",
+      "severity": "2",
+      "level": "informational",
+      "category": "Monitoring",
+      "sub_category": "WiFi",
+      "host": "Example Gateway",
+      "last_connected_to_device_name": "Example AP",
+      "last_connected_to_device_model": "U7-Pro",
+      "last_connected_to_device_version": "8.0.9",
+      "client_alias": "Example Watch",
+      "wifi_channel": "153",
+      "wifi_channel_width": "20",
+      "wifi_name": "Example WiFi",
+      "wifi_band": "na",
+      "network_name": "Example Network",
+      "network_subnet": "192.0.2.0/24",
+      "network_vlan": "10"
+    },
+    "record": {
+      "last_connected_to_device_ip": "192.0.2.5",
+      "last_connected_to_device_mac": "00:00:5e:00:53:10",
+      "client_hostname": "Example Watch Host",
+      "client_ip": "192.0.2.178",
+      "client_mac": "00:00:5e:00:53:11",
+      "wifi_airtime_utilization": "14",
+      "wifi_interference": "9",
+      "last_connected_to_wifi_rssi": "-77",
+      "duration": "6m 22s",
+      "usage_down": "11.78 KB",
+      "usage_up": "4.46 KB",
+      "message": "Example Watch disconnected from Example WiFi. Time Connected: 6m 22s. Data Used: 4.46 KB (up) / 11.78 KB (down). Last Connected To: Example AP at -77 dBm."
+    },
+    "timestamp": null
+  }
+}

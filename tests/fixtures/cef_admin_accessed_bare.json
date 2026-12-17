@@ -1,0 +1,27 @@
+{
+  "message": "CEF:0|Ubiquiti|UniFi Network|9.3.33|544|Admin Accessed UniFi Network|1|UNIFIcategory=System UNIFIsubCategory=Admin UNIFIhost=Example Gateway UNIFIaccessMethod=web UNIFIadmin=Alex src=198.51.100.9 msg=Alex accessed UniFi Network using the web. Source IP: 198.51.100.9",
+  "expected": {
+    "labels": {
+      "type": "cef",
+      "hostname": "Example-Gateway",
+      "cef_version": "0",
+      "device_vendor": "Ubiquiti",
+      "device_product": "UniFi Network",
+      "device_version": "9.3.33",
+      "device_event_class_id": "544",
+      "event_name": "Admin Accessed UniFi Network",
+      "severity": "1",
+      "level": "informational",
+      "category": "System",
+      "sub_category": "Admin",
+      "host": "Example Gateway",
+      "access_method": "web",
+      "admin": "Alex"
+    },
+    "record": {
+      "source_ip": "198.51.100.9",
+      "message": "Alex accessed UniFi Network using the web. Source IP: 198.51.100.9"
+    },
+    "timestamp": null
+  }
+}

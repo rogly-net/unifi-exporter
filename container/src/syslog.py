@@ -90,7 +90,7 @@ class Syslog:
             
             if service:
                 # Extract Service Name from Service Value
-                service_name = self.core.extract(service.value, r"(^\S+)\b(?:\[\d*\])?:", 1)
+                service_name = self.core.extract(service.value, r"^(\S+?)(?:\[\d*\])*:", 1)
                 self.core.logger("debug", "syslog", "generic", f"Extracted service name: {service_name.value if service_name else 'None'}")
                 
                 if service_name:
