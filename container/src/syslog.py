@@ -450,7 +450,8 @@ class Syslog:
             
             if description:
                 # Parse as a flow log
-                log = self.flow(hostname.cleaned)
+                # UniFi can repeat the hostname ahead of the flow tag: "UDM UDM [LAN_WAN-...]"
+                log = self.flow(hostname.cleaned.removeprefix(f"{hostname.value} "))
                 if log:
                     self.core.logger("debug", "syslog", "parse", f"Parsed flow log: {log.record}, {log.labels}")
                     cached_ip, result = self.loki.export(log.record, log.labels, timestamp.value, cached_ip)
