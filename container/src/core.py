@@ -920,7 +920,7 @@ class GeoIP:
             traits = data.get("traits", None),
             continent = data.get("continent", {}).get("code", None),
             country = data.get("country", {}).get("iso_code", None),
-            subdivision = data.get("subdivision", [{}])[0].get("iso_code", "none") if data.get("subdivision") else None,
+            subdivision = data["subdivisions"][0].get("iso_code") if data.get("subdivisions") else None,
             city = data.get("city", {}).get("name", None),
             postal = data.get("postal", {}).get("code", None),
             latitude = data.get("location", {}).get("latitude", None),
