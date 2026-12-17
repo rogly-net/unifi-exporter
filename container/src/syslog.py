@@ -161,27 +161,8 @@ class Syslog:
             # Create an empty list for TCP Flags
             tcp = []
 
-            # Load the flow label fields from the file
-            try:
-                with open("config/flow_label_fields.list", "r") as label_fields_list:
-                    label_fields = label_fields_list.read().splitlines()
-            except FileNotFoundError as e:
-                self.core.logger("critical", "syslog", "flow", f"Label fields file not found: {e}")
-                exit(1)
-            except Exception as e:
-                self.core.logger("critical", "syslog", "flow", f"Error loading label fields: {e}")
-                exit(1)
-            
-            # Load the TCP Flags from the file
-            try:
-                with open("config/tcp_flags.list", "r") as tcp_flags_list:
-                    tcp_flags = tcp_flags_list.read().splitlines()
-            except FileNotFoundError as e:
-                self.core.logger("critical", "syslog", "flow", f"TCP Flags file not found: {e}")
-                exit(1)
-            except Exception as e:
-                self.core.logger("critical", "syslog", "flow", f"Error loading TCP Flags: {e}")
-                exit(1)
+            label_fields = core.load_list("config/flow_label_fields.list")
+            tcp_flags = core.load_list("config/tcp_flags.list")
 
             # Extract all Flags
             try:

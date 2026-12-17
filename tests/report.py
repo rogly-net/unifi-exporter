@@ -33,14 +33,25 @@ def block(title, text, lang):
     return f"<details><summary>{title}</summary>\n\n````{lang}\n{text}\n````\n\n</details>\n\n"
 
 
-def render(results, commit=""):
-    """`results`: dicts with name, passed, message, expected, sent and error."""
-    failed = [r for r in results if not r["passed"]]
-    head = f"❌ {len(failed)} of {len(results)} fixtures failed" if failed else f"✅ All {len(results)} fixtures passed"
+def render(results, commit="", others=()):
+    """
+    `results`: fixture tests, dicts with name, passed, message, expected, sent and error.
+    `others`: the remaining tests, dicts with name, passed and error.
+    """
+    total = len(results) + len(others)
+    failed = [r for r in [*results, *others] if not r["passed"]]
+    head = f"❌ {len(failed)} of {total} tests failed" if failed else f"✅ All {total} tests passed"
     if not results:
         head = "❌ No fixtures ran; check the job log"
-    out = [MARKER, f"### Parser tests: {head}", f"Commit `{commit[:7]}`" if commit else "", "",
-           "| Result | Fixture | Type | Service | Level | Fields |", "|:---:|---|---|---|---|---:|"]
+    out = [MARKER, f"### Parser tests: {head}", f"Commit `{commit[:7]}`" if commit else "", ""]
+    if others:
+        out += ["| Result | Test |", "|:---:|---|"]
+        out += [f"| {'✅' if r['passed'] else '❌'} | `{r['name']}` |" for r in sorted(others, key=lambda r: r["passed"])]
+        out += [""]
+        for r in others:
+            if not r["passed"]:
+                out += [block(f"❌ {r['name']}", r["error"][-2000:], "text")]
+    out += ["| Result | Fixture | Type | Service | Level | Fields |", "|:---:|---|---|---|---|---:|"]
     for r in sorted(results, key=lambda r: (r["passed"], r["name"])):
         first = r["sent"][0] if r["sent"] else {"labels": {}, "record": {}}
         labels = first["labels"]

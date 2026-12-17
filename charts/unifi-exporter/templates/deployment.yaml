@@ -95,6 +95,18 @@ spec:
               {{- else }}
               value: {{ .Values.config.loki.url | quote }}
               {{- end }}
+            {{- with .Values.config.geoip.existingSecret }}
+            - name: GEOIP_ACCOUNT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: GEOIP_ACCOUNT_ID
+            - name: GEOIP_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: GEOIP_LICENSE_KEY
+            {{- end }}
             {{- if .Values.config.geoip.accountId }}
             - name: GEOIP_ACCOUNT_ID
               value: {{ .Values.config.geoip.accountId | quote }}

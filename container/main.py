@@ -4,12 +4,14 @@ import socket
 import os
 import re
 import time
+import queue
 import threading
 
 # Import custom modules
 from src.core import Core as core
 from src.core import LokiExporter as loki
 from src.core import GeoIP as geoip
+from src.core import resolver
 from src.cef import Cef as cef
 from src.syslog import Syslog as syslog
 
@@ -38,23 +40,25 @@ required_env_vars = [
 # Initialize success and failure counts
 success_count = 0
 failure_count = 0
+sent_count = 0
+send_failed_count = 0
+dropped_count = 0
 cached_ip = None
+
+MAX_QUEUE = 20000  # messages held while Loki is slow or down; further ones are dropped and counted
+MAX_BATCH = 500  # most records in one push
+stop = threading.Event()
 
 def counter():
     """
-    Periodically logs the count of successfully and unsuccessfully exported logs to Loki.
-    Resets the counters after each interval to prepare for the next reporting cycle.
+    Logs, once a minute, what happened to the messages received since the last report.
     """
-    global success_count, failure_count
-    while not core().stop_flag:
-        core().logger("debug", "main", "counter", "Starting counter loop for the next interval.")
-        time.sleep(60)  # Wait for 1 minute interval
-        # Report counts for the last interval
-        core().logger("informational", "main", "counter", f"Successfully exported {success_count} logs to Loki, Failed to export {failure_count} logs to Loki.")
-        core().logger("debug", "main", "counter", "Resetting success and failure counters.")
-        # Reset counters for next interval
-        success_count = 0
-        failure_count = 0
+    global success_count, failure_count, sent_count, send_failed_count, dropped_count
+    while not stop.wait(60):
+        core().logger("informational", "main", "counter",
+                      f"Parsed {success_count} logs ({failure_count} parse failures). Sent {sent_count} to Loki, "
+                      f"failed to send {send_failed_count}, dropped {dropped_count}.")
+        success_count = failure_count = sent_count = send_failed_count = dropped_count = 0
 
 def evaluate(message):
     """
@@ -72,9 +76,6 @@ def evaluate(message):
         - Logs errors for unknown message formats or parsing failures.
     """
     global success_count, failure_count, cached_ip
-
-    if cached_ip is None:
-        cached_ip = loki().cache_dns()
 
     core().logger("debug", "main", "evaluate", f"Received message for evaluation: {message}")
 
@@ -122,6 +123,88 @@ def evaluate(message):
         # Log unknown formats for investigation
         core().logger("error", "main", "evaluate", f"Unknown message type: {message}")
 
+def receive(sock, inbox):
+    """
+    Reads datagrams and queues them. Does nothing else, so the socket is emptied
+    even while earlier messages are still being sent.
+    """
+    global dropped_count
+    sock.settimeout(1)  # wake up to check for shutdown
+    while not stop.is_set():
+        try:
+            data, _ = sock.recvfrom(65535)  # the largest possible datagram, so nothing is cut off
+        except socket.timeout:
+            continue
+        if not data or data == b"\x00":  # the container health check sends a null byte
+            continue
+        try:
+            inbox.put_nowait((time.time_ns(), data))
+        except queue.Full:
+            dropped_count += 1
+
+def forward(inbox, done):
+    """
+    Parses queued messages and pushes them to Loki.
+
+    A message is sent as soon as it arrives. There is no timer: a batch is only
+    whatever piled up while the previous push was in progress.
+    """
+    global failure_count, sent_count, send_failed_count
+    exporter = loki()
+    while True:
+        try:
+            batch = [inbox.get(timeout=0.2)]
+        except queue.Empty:
+            if done.is_set():
+                return
+            continue
+        while len(batch) < MAX_BATCH:
+            try:
+                batch.append(inbox.get_nowait())
+            except queue.Empty:
+                break
+
+        resolver.new_batch()
+        for received_ns, data in batch:
+            loki.received_ns = received_ns
+            message = data.decode("utf-8", errors="replace").strip()
+            try:
+                evaluate(message)
+            except Exception as e:
+                failure_count += 1
+                core().logger("error", "main", "forward", f"Error evaluating message: {e}")
+                core().logger("error", "main", "forward", f"Message: {message}")
+
+        sent, failed = exporter.flush()
+        sent_count += sent
+        send_failed_count += failed
+
+def run_forwarder(inbox, done):
+    """
+    forward(), stopping the whole app if it dies, so that it gets restarted
+    instead of receiving messages that are never sent.
+    """
+    try:
+        forward(inbox, done)
+    finally:
+        if not done.is_set():
+            core().logger("critical", "main", "forward", "The forwarder stopped; shutting down.")
+            stop.set()
+
+def serve(sock):
+    """
+    Runs until asked to stop, then sends what is still queued.
+    """
+    inbox = queue.Queue(MAX_QUEUE)
+    done = threading.Event()
+    sender = threading.Thread(target=run_forwarder, args=(inbox, done), name="Forwarder", daemon=True)
+    sender.start()
+    try:
+        receive(sock, inbox)
+    finally:
+        done.set()
+        sender.join(timeout=20)
+
 def database_update():
     """
     Periodically checks if the GeoIP database is up to date and updates it if necessary.
@@ -129,9 +212,7 @@ def database_update():
     """
     geo = geoip()
     core().logger("debug", "main", "database_update", "Starting GeoIP database update thread.")
-    while not core().stop_flag:
-        core().logger("debug", "main", "database_update", "Sleeping for 12 hours before the next update check.")
-        time.sleep(3600*12)  # Sleep for 12 hours
+    while not stop.wait(3600 * 12):  # every 12 hours
         core().logger("informational", "main", "database_update", "Checking if GeoIP database is up to date...")
         geo.update()
 
@@ -161,9 +242,7 @@ def main():
     Raises:
         SystemExit: If required environment variables are missing.
     """
-    # Register the SIGTERM handler
-    core().logger("debug", "main", "main", "Registering SIGTERM handler.")
-    signal.signal(signal.SIGTERM, core().sigterm)
+    signal.signal(signal.SIGTERM, lambda signum, frame: stop.set())
     
     # Print the Banner
     core().logger("debug", "main", "main", "Printing application banner.")
@@ -186,30 +265,15 @@ def main():
     # Set up a UDP socket to listen for syslog messages
     host = "0.0.0.0"
     port = int(os.getenv("PORT", "5514"))  # Default port is 5514
-    core().logger("debug", "main", "main", f"Setting up UDP socket on {host}:{port}.")
-
-    # Log the start of the syslog listener
-    core().logger("informational", "main", "main", f"Starting syslog server...")
+    core().logger("informational", "main", "main", "Starting syslog server...")
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)  # capped by the host's rmem_max
         sock.bind((host, port))
         core().logger("informational", "main", "main", f"Listening on {host}:{port}")
         counter_thread = threading.Thread(target=counter, daemon=True)
         counter_thread.start()
         try:
-            while not core().stop_flag:
-                sock.settimeout(1)  # Set a timeout in seconds to periodically check the stop flag
-                try:
-                    data, addr = sock.recvfrom(1024)  # Buffer size of 1024 bytes
-                    if data != b'\x00':
-                        core().logger("debug", "main", "main", f"Received data from {addr}: {data}")
-                        if data:
-                            try: evaluate(data.decode('utf-8').strip())  # Send the message to the parser
-                            except Exception as e:
-                                core().logger("error", "main", "main", f"Error evaluating message: {e}")
-                                core().logger("error", "main", "main", f"Message: {data.decode('utf-8').strip()}")
-                                continue
-                except socket.timeout:
-                    continue  # Timeout occurred, check the stop flag again
+            serve(sock)
         except KeyboardInterrupt:
             core().logger("critical", "main", "main", "Application interrupted by user.")
         finally:
