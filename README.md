@@ -40,6 +40,7 @@ A Python based Docker container that parses and enriches Syslog messages recieve
 |-------------------|-----------------------|------------------------------------------------------------------|------------------|:--------:|
 | GEOIP_ACCOUNT_ID  | MaxMind Account ID    | String                                                           | None             | ⚠️       |
 | GEOIP_LICENSE_KEY | MaxMind License Key   | String                                                           | None             | ⚠️       |
+| METRICS_PORT      | Port for Prometheus metrics at `/metrics`, `0` to turn them off | Number | 9090 | ❌ |
 | TZ                | Timezone              | TZ Database Time Zone                                            | UTC              | ❌       |
 | LOG_LEVEL         | Loging Level          | debug, informational, warning, error, critical                   | informational    | ❌       |
 | LOKI_URL          | Loki Endpoint URL     | http(s)://domain.tld:port                                        | http://loki:3100 | ❌       |
@@ -70,6 +71,11 @@ Configuration Maps stored in `/app/config` directory of the container:
     - List of TCP Flags to search for in a Flow Log to later append to a list of flags in a single flow
 
 # Quick Start
+
+## Metrics
+Prometheus metrics are served at `/metrics` on `METRICS_PORT`, all prefixed `unifi_exporter_`: messages by type and parse result, dropped messages, records sent to and rejected by Loki, retries, push duration, delivery delay, queue depth, the time of the last message and the date of the GeoIP database.
+
+With the Helm chart, set `metrics.podMonitor.enabled=true` to have them scraped.
 
 ## Helm (Kubernetes)
 1. Deploy UniFi-Exporter from the OCI registry
