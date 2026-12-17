@@ -207,8 +207,11 @@ class Syslog:
                             # then the type (and a VLAN tag, when there is one).
                             octets = value.split(':')
                             if len(octets) >= 14:
-                                self.record["destination_mac"] = ':'.join(octets[0:6])
-                                self.record["source_mac"] = ':'.join(octets[6:12])
+                                # Some bridged multicast logs carry the start of the IP
+                                # header here instead, so check the type before splitting.
+                                if ':'.join(octets[12:14]).lower() in ("08:00", "86:dd", "81:00", "08:06"):
+                                    self.record["destination_mac"] = ':'.join(octets[0:6])
+                                    self.record["source_mac"] = ':'.join(octets[6:12])
                                 del self.record["mac_address"]
                         
                         elif key == "source_ip" and os.getenv("GEOIP_ACCOUNT_ID") and os.getenv("GEOIP_LICENSE_KEY"):
