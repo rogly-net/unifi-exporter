@@ -15,7 +15,8 @@
       "service_id": "200",
       "client_ip": "192.0.2.50",
       "client_mac": "00:00:5e:00:53:11",
-      "client_hostname": "example-host"
+      "client_hostname": "example-host",
+      "message": "DHCPACK(br10) 192.0.2.50 00:00:5e:00:53:11 example-host"
     },
     "timestamp": "Dec 17 12:00:00"
   }

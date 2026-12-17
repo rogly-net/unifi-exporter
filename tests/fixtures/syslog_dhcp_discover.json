@@ -13,7 +13,8 @@
     },
     "record": {
       "service_id": "200",
-      "client_mac": "00:00:5e:00:53:12"
+      "client_mac": "00:00:5e:00:53:12",
+      "message": "DHCPDISCOVER(br0) 00:00:5e:00:53:12"
     },
     "timestamp": "Dec 17 12:00:00"
   }
