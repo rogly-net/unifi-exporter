@@ -1,15 +1,29 @@
-from types import FrameType
+import functools
+import time
 import threading
 import socket
 import datetime
 import os
-import pytz
 import json
 import re
 import requests
 import tarfile
 import ipaddress
 import geoip2.database
+
+@functools.lru_cache(maxsize=None)
+def load_json(path: str) -> dict:
+    """A JSON config file, read once. Callers must not modify the result."""
+    with open(path) as config:
+        return json.load(config)
+
+
+@functools.lru_cache(maxsize=None)
+def load_list(path: str) -> tuple:
+    """A one-entry-per-line config file, read once."""
+    with open(path) as config:
+        return tuple(config.read().splitlines())
+
 
 class Core:
     """
@@ -18,9 +32,7 @@ class Core:
     This class provides essential utilities and functionality for the application, including:
     - Logging with customizable log levels and thread identification.
     - Environment variable validation to ensure required variables are set.
-    - Signal handling for graceful application shutdown (e.g., SIGTERM).
     - Data extraction using regular expressions with support for cleaned messages.
-    - Application state management through a stop flag for controlled termination.
     - Error handling and reporting to assist in debugging and operational stability.
 
     It serves as a foundational component for building robust and maintainable applications.
@@ -31,7 +43,6 @@ class Core:
 
         This constructor sets up the default attributes for the Core class, including:
         - Metadata such as name, version, description, author, and email.
-        - A stop flag to manage application termination gracefully.
 
         It serves as the foundational setup for the Core utilities.
         """
@@ -40,7 +51,6 @@ class Core:
         self._description = "Core utilities for the application."
         self._author = "Rogly"
         self._email = "rogly@rogly.net"
-        self.stop_flag = False
 
     class Extracted:
         """
@@ -136,25 +146,6 @@ class Core:
         
         return True
     
-    def sigterm(self, signum: int, frame: FrameType) -> None:
-        """
-        Handles the SIGTERM signal to gracefully shut down the application.
-
-        This method is triggered when the application receives a SIGTERM signal,
-        allowing it to perform cleanup tasks and set the stop flag to indicate
-        that the application should terminate.
-
-        Args:
-            signum (int): The signal number received (e.g., SIGTERM).
-            frame (FrameType): The current stack frame, useful for debugging purposes.
-
-        Returns:
-            None: This function does not return a value.
-        """
-        self.logger("critical", "core", "sigterm", f"Received SIGTERM [{signum}], shutting down syslog server...")
-        self.logger("debug", "core", "sigterm", f"Signal frame: {frame}")
-        self.stop_flag = True
-
     def extract(self, message: str, regex: str, group: int = 0) -> Extracted:
         """
         Extracts a value from a message using the provided regex pattern.
@@ -338,41 +329,11 @@ class Map:
             str: The corresponding severity description if found, or "unknown" if the value
              or mapping type is not recognized or not found in the configuration files.
         """
-        # Load the syslog severity mappings from a JSON file
-        try: 
-            with open('config/syslog_severity.json') as syslog_severity:
-                syslog = json.load(syslog_severity)
-        except FileNotFoundError as e:
-            Core().logger("critical", "Map", "severity", f"Syslog severity mapping file not found: {e}")
-            exit(1)
-        except json.JSONDecodeError as e:
-            Core().logger("critical", "Map", "severity", f"Error decoding syslog severity mapping file: {e}")
-            exit(1)
-        except Exception as e:
-            Core().logger("critical", "Map", "severity", f"Unexpected error: {e}")
-            exit(1)
-        # Load the CEF severity mappings from a JSON file
-        try:
-            with open('config/cef_severity.json') as cef_severity:
-                cef = json.load(cef_severity)
-        except FileNotFoundError as e:
-            Core().logger("critical", "Map", "severity", f"CEF severity mapping file not found: {e}")
-            exit(1)
-        except json.JSONDecodeError as e:
-            Core().logger("critical", "Map", "severity", f"Error decoding CEF severity mapping file: {e}")
-            exit(1)
-        except Exception as e:
-            Core().logger("critical", "Map", "severity", f"Unexpected error: {e}")
-            exit(1)
-
-        # Map the severity level to its corresponding string representation
-        if type == "syslog":
-            return syslog.get(str(severity), "unknown")
-        elif type == "cef":
-            return cef.get(str(severity), "unknown")
-        else:
+        files = {"syslog": "config/syslog_severity.json", "cef": "config/cef_severity.json"}
+        if type not in files:
             return "unknown"
-        
+        return load_json(files[type]).get(str(severity), "unknown")
+
     def facility(self, facility: int) -> str:
         """
         Converts a numeric syslog facility code into a descriptive name.
@@ -389,21 +350,7 @@ class Map:
             str: The descriptive name of the facility, or "unknown" if the code is not
              found in the mapping file.
         """
-        # Load the facility mappings from a JSON file
-        try:
-            with open('config/facilities.json') as facilities_config:
-                facilities = json.load(facilities_config)
-        except FileNotFoundError as e:
-            Core().logger("critical", "Map", "facility", f"Facility mapping file not found: {e}")
-            exit(1)
-        except json.JSONDecodeError as e:
-            Core().logger("critical", "Map", "facility", f"Error decoding facility mapping file: {e}")
-            exit(1)
-        except Exception as e:
-            Core().logger("critical", "Map", "facility", f"Unexpected error: {e}")
-            exit(1)
-        
-        return facilities.get(str(facility), "unknown")
+        return load_json("config/facilities.json").get(str(facility), "unknown")
 
     def protocol(self, protocol: int) -> str:
         """
@@ -420,22 +367,8 @@ class Map:
             str: The descriptive name of the protocol, or the original protocol number
              if no mapping is found.
         """
-        # Load the protocol mappings from a JSON file
-        try:
-            with open('config/ip_protocols.json') as ip_protocols:
-                protocols = json.load(ip_protocols)
-        except FileNotFoundError as e:
-            Core().logger("critical", "Map", "protocol", f"Protocol mapping file not found: {e}")
-            exit(1)
-        except json.JSONDecodeError as e:
-            Core().logger("critical", "Map", "protocol", f"Error decoding protocol mapping file: {e}")
-            exit(1)
-        except Exception as e:
-            Core().logger("critical", "Map", "protocol", f"Unexpected error: {e}")
-            exit(1)
-        
-        return protocols.get(str(protocol), protocol)
-    
+        return load_json("config/ip_protocols.json").get(str(protocol), protocol)
+
     def cef(self, field: int) -> str:
         """
         Maps a numeric CEF (Common Event Format) extension field index to its descriptive name.
@@ -451,22 +384,8 @@ class Map:
             str: The descriptive name of the CEF field, or "unknown" if the index is not found
              in the mapping file.
         """
-        # Load the CEF field mappings from a JSON file
-        try:
-            with open('config/cef_fields.json') as cef_fields:
-                fields = json.load(cef_fields)
-        except FileNotFoundError as e:
-            Core().logger("critical", "Map", "cef", f"CEF field mapping file not found: {e}")
-            exit(1)
-        except json.JSONDecodeError as e:
-            Core().logger("critical", "Map", "cef", f"Error decoding CEF field mapping file: {e}")
-            exit(1)
-        except Exception as e:
-            Core().logger("critical", "Map", "cef", f"Unexpected error: {e}")
-            exit(1)
-        
-        return fields.get(str(field), "unknown")
-    
+        return load_json("config/cef_fields.json").get(str(field), "unknown")
+
     def ip(self, ip: str) -> str:
         """
         Resolve an IP address to a hostname via reverse DNS lookup.
@@ -507,21 +426,7 @@ class Map:
             str: The descriptive name of the flow type if found, or the original flow
             string if no mapping exists in the configuration file.
         """
-        # Load the flow mappings from a JSON file
-        try:
-            with open('config/flow_fields.json') as flow_fields:
-                flows = json.load(flow_fields)
-        except FileNotFoundError as e:
-            Core().logger("critical", "Map", "flow", f"Flow mapping file not found: {e}")
-            exit(1)
-        except json.JSONDecodeError as e:
-            Core().logger("critical", "Map", "flow", f"Error decoding flow mapping file: {e}")
-            exit(1)
-        except Exception as e:
-            Core().logger("critical", "Map", "flow", f"Unexpected error: {e}")
-            exit(1)
-
-        return flows.get(flow, flow)
+        return load_json("config/flow_fields.json").get(flow, flow)
 
     def portforward(self, rule: str) -> str:
         """
@@ -539,21 +444,7 @@ class Map:
             str: A human-readable description of the port forwarding rule, or
              "unknown" if no matching entry exists in the configuration file.
         """
-        # Load the port forwarding mappings from a JSON file
-        try:
-            with open('config/portforward_rules.json') as portforward_rules:
-                rules = json.load(portforward_rules)
-        except FileNotFoundError as e:
-            Core().logger("critical", "Map", "portforward", f"Port forwarding rule mapping file not found: {e}")
-            exit(1)
-        except json.JSONDecodeError as e:
-            Core().logger("critical", "Map", "portforward", f"Error decoding port forwarding rule mapping file: {e}")
-            exit(1)
-        except Exception as e:
-            Core().logger("critical", "Map", "portforward", f"Unexpected error: {e}")
-            exit(1)
-        
-        for key, value in rules.items():
+        for key, value in load_json("config/portforward_rules.json").items():
             if key in rule:
                 return value
 
@@ -561,209 +452,71 @@ class Map:
 
 class LokiExporter:
     """
-    LokiExporter facilitates sending log records to a Loki instance.
+    Buffers parsed records and pushes them to Loki over one kept-alive connection.
 
-    This class provides methods to construct the required JSON payload, 
-    verify connectivity to the configured Loki endpoint, and export logs 
-    with optional retry mechanisms and DNS caching.
-
-    Attributes:
-        _name (str): Name of the exporter.
-        _version (str): Version of the exporter.
-        _description (str): Description of the exporter.
-        _author (str): Author of the exporter.
-        _email (str): Author's email address.
-        url (str): Loki push API base URL (e.g., http://host:3100).
-        hostname (str): Extracted hostname from the Loki URL.
-        port (int): Extracted port from the Loki URL, if specified.
-        prefix (str): Protocol prefix (http or https) extracted from the Loki URL.
-
-    Methods:
-        payload(record: dict, labels: dict) -> dict:
-            Constructs a Loki-compatible JSON payload from a log record and labels.
-        connection(cached_ip: str) -> bool:
-            Checks connectivity to the Loki endpoint using the cached IP address.
-        cache_dns() -> str:
-            Resolves and caches the IP address of the Loki hostname.
-        export(record: dict, labels: dict, timestamp: str, cached_ip: str, retry: bool = False) -> tuple:
-            Sends the log record to Loki, attaching a timestamp and retrying if necessary.
+    export() only queues. flush() sends everything queued in a single request, so
+    the number of requests stays low however fast messages arrive.
     """
+
+    ATTEMPTS = 5
+    RETRY_DELAY = 1.0  # seconds, multiplied by the attempt number
+
+    pending = []  # (labels, timestamp in ns, log line)
+    received_ns = None  # when the message being parsed arrived
+    session = requests.Session()
+
     def __init__(self):
-        """
-        Initializes the LokiExporter.
-
-        This constructor sets up the LokiExporter by:
-        - Reading the Loki URL from the `LOKI_URL` environment variable (default: "http://localhost:3100").
-        - Extracting and storing the hostname, port, and protocol prefix from the URL.
-        - Setting metadata attributes such as:
-          - `_name`: The name of the exporter.
-          - `_version`: The version of the exporter.
-          - `_description`: A brief description of the exporter.
-          - `_author`: The author's name.
-          - `_email`: The author's email address.
-        """
-        self._name = "LokiExporter"
-        self._version = "1.0.0"
-        self._description = "Loki exporter for the application."
-        self._author = "Rogly"
-        self._email = "rogly@rogly.net"
         self.url = os.getenv("LOKI_URL", "http://localhost:3100")
-        self.hostname = re.match(r"http[s]?://([^:/]+)", self.url).group(1) if self.url != "TESTING" else self.url
-        self.port = int(re.search(r":(\d+)", self.url).group(1)) if ":" in self.url else None
-        self.prefix = re.match(r"(http[s]?)://", self.url).group(1) if self.url != "TESTING" else None
-    
-    def payload(self, record: dict, labels: dict) -> dict:
+
+    def export(self, record: dict, labels: dict, timestamp: str, cached_ip: str = None) -> tuple:
         """
-        Constructs a Loki push API payload.
+        Queues one record for the next flush.
 
-        This method combines the provided log record and labels into the
-        JSON structure required by Loki's /loki/api/v1/push endpoint. It
-        includes a nanosecond-precision timestamp and adds a default label
-        "job" with the value "unifi-exporter".
-
-        Args:
-            record (dict): The log record to send, which will be serialized to JSON.
-            labels (dict): A dictionary of stream labels with string keys and values.
-
-        Returns:
-            dict: A dictionary containing the Loki payload with the following structure:
-            - "streams": A list of streams, each containing:
-                - "stream": The labels dictionary.
-                - "values": A list of [timestamp, record] entries.
+        Returns (cached_ip, True); the parsers still pass cached_ip through.
         """
-        labels["job"] = "unifi-exporter"
-        payload = {
-            "streams": [
-                {
-                    "stream": labels,
-                    "values": [
-                        [str(int(datetime.datetime.now(tz=pytz.timezone(os.getenv("TZ", "UTC"))).timestamp() * 1e9)), json.dumps(record)]
-                    ]
-                }
-            ]
-        }
-        return payload
-    
-    def connection(self, cached_ip: str) -> bool:
-        """
-        Check connectivity to the configured Loki endpoint.
-
-        This method performs an HTTP GET request to the Loki endpoint using the cached IP address
-        and validates the response. It ensures the endpoint is reachable and functioning correctly.
-
-        Logs detailed errors for:
-          - Non-200 HTTP response codes.
-          - Unreachable endpoint or connection issues.
-
-        Args:
-            cached_ip (str): The cached IP address of the Loki hostname.
-
-        Returns:
-            bool: True if the endpoint is reachable and returns HTTP 200, False otherwise.
-        """
-        # Check if the URL is reachable
-        response = requests.get(f"{self.prefix}://{cached_ip}:{self.port}")
-        if response.status_code != 200:
-            Core().logger("error", "loki-exporter", "connection", f"Error connecting to Loki: {response.status_code}")
-            cached_ip = None
-            return False
-        else:
-            return True
-
-    def cache_dns(self) -> str:
-        """
-        Resolves and caches the IP address of the Loki hostname.
-
-        This method performs a DNS lookup for the hostname extracted from the Loki URL
-        and returns the resolved IP address. If the resolution fails, it logs an error
-        and returns None.
-
-        Returns:
-            str: The resolved IP address if successful, or None if the resolution fails.
-        """
-        if self.url == "TESTING":
-            return "127.0.0.1"
-
-        try:
-            ip = socket.gethostbyname(self.hostname)
-            Core().logger("informational", "loki-exporter", "cache_dns", f"Cached IP: {ip}")
-            return ip
-        except socket.gaierror as e:
-            Core().logger("error", "loki-exporter", "cache_dns", f"Error resolving hostname '{self.hostname}': {e}")
-            return None
-        
-    def export(self, record: dict, labels: dict, timestamp: str, cached_ip: str = None, retry: bool = False) -> tuple:
-        """
-        Exports a log record to Loki.
-
-        This method performs the following steps:
-        1. Verifies if the Loki endpoint is reachable using the cached IP address.
-        2. Optionally retries DNS resolution and connectivity if the initial attempt fails.
-        3. Adds the provided source timestamp to the log record, if specified.
-        4. Constructs the Loki-compatible payload using the log record and labels.
-        5. Sends the payload to the Loki endpoint via an HTTP POST request.
-
-        If the export fails and retry is enabled, it attempts to resolve the DNS again
-        and retries the export process.
-
-        Args:
-            record (dict): The log record to export, which will be serialized to JSON.
-            labels (dict): A dictionary of stream labels with string keys and values.
-            timestamp (str): Optional original timestamp to attach as "source_timestamp".
-            cached_ip (str): The cached IP address of the Loki hostname.
-            retry (bool, optional): Whether to retry the export process on failure. Defaults to False.
-
-        Returns:
-            tuple: A tuple containing:
-            - cached_ip (str): The cached IP address used for the export.
-            - success (bool): True if the export succeeded, False otherwise.
-        """
-        if retry == True:
-            cached_ip = self.cache_dns()
-            if not cached_ip:
-                Core().logger("error", "loki-exporter", "export", f"Error caching DNS: {cached_ip}")
-                return None, False
-            
         if timestamp:
+            record["source_timestamp"] = timestamp
+        labels["job"] = "unifi-exporter"
+        received = LokiExporter.received_ns or time.time_ns()
+        LokiExporter.pending.append((dict(labels), str(received), json.dumps(record)))
+        return cached_ip, True
+
+    def flush(self) -> tuple:
+        """
+        Sends everything queued, grouped into one stream per label set.
+
+        Connection errors, 429 and 5xx are retried. Returns (sent, failed).
+        """
+        batch, LokiExporter.pending = LokiExporter.pending, []
+        if not batch:
+            return 0, 0
+
+        streams = {}
+        for labels, timestamp, line in batch:
+            key = tuple(sorted(labels.items()))
+            streams.setdefault(key, {"stream": labels, "values": []})["values"].append([timestamp, line])
+        payload = {"streams": list(streams.values())}
+
+        if self.url == "TESTING":
+            with open("testing/output.json", "a") as output_file:
+                output_file.write(json.dumps(payload, indent=4))
+            return len(batch), 0
+
+        for attempt in range(1, self.ATTEMPTS + 1):
             try:
-                record["source_timestamp"] = timestamp
-            except Exception as e:
-                Core().logger("error", "loki-exporter", "export", f"Error archiving timestamp: {e}")
-                return cached_ip, False
-            
-        # Generate the Loki payload
-        try:
-            payload = self.payload(record, labels)
-        except Exception as e:
-            Core().logger("error", "loki-exporter", "export", f"Error generating Loki payload: {e}")
-            return cached_ip, False
-        
-        # Send the payload to Loki
-        if payload:
-            if os.getenv("LOKI_URL") == "TESTING":
-                with open("testing/output.json", "a") as output_file:
-                    output_file.write(json.dumps(payload, indent=4))
-                    return cached_ip, True
+                response = self.session.post(f"{self.url.rstrip('/')}/loki/api/v1/push", json=payload, timeout=10)
+                if response.status_code == 204:
+                    return len(batch), 0
+                error = f"{response.status_code}: {response.text[:300]}"
+                if response.status_code != 429 and response.status_code < 500:
+                    break  # Loki rejected the content; sending it again would not help
+            except requests.RequestException as e:
+                error = str(e)
+            if attempt < self.ATTEMPTS:
+                time.sleep(attempt * self.RETRY_DELAY)
 
-            if self.connection(cached_ip):
-                try:    
-                    response = requests.post(f"{self.prefix}://{cached_ip}:{self.port}/loki/api/v1/push", json=payload)
-
-                    if response.status_code != 204:
-                        Core().logger("error", "loki-exporter", "export", f"Error exporting log to Loki: {response.status_code}")
-                        Core().logger("error", "loki-exporter", "export", f"Payload: {payload}")
-                        return cached_ip, False
-                    else:
-                        return cached_ip, True
-                except Exception as e:
-                    if retry == False:
-                        self.export(record, labels, timestamp, cached_ip, retry=True)
-                    else:
-                        Core().logger("error", "loki-exporter", "export", f"Error exporting log to Loki: {e}")
-                        return cached_ip, False
-        else:
-            Core().logger("error", "loki-exporter", "export", f"Loki payload is empty, cannot export log. {payload}")
-            return cached_ip, False
+        Core().logger("error", "loki-exporter", "flush", f"Failed to send {len(batch)} records to Loki: {error}")
+        return 0, len(batch)
 
 class GeoIP:
     """

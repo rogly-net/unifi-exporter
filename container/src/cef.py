@@ -108,17 +108,8 @@ class Cef:
                     self.core.logger("debug", "cef", "fields", f"Mapped label {field_name}: {fields[i]}")
 
                 if i == 7:
-                    # Load the cef label fields from the file
-                    try:
-                        with open("config/cef_label_fields.list", "r") as label_fields_list:
-                            label_fields = label_fields_list.read().splitlines()
-                    except FileNotFoundError as e:
-                        self.core.logger("critical", "cef", "fields", f"Label fields file not found: {e}")
-                        exit(1)
-                    except Exception as e:
-                        self.core.logger("critical", "cef", "fields", f"Error loading label fields: {e}")
-                        exit(1)
-                    
+                    label_fields = core.load_list("config/cef_label_fields.list")
+
                     # Parse last field with key-value pairs
                     try: 
                         pattern = re.compile(r'(\S+?)=(.*?)(?=\s\S+=|$)')

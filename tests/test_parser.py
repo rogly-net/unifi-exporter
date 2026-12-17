@@ -4,25 +4,16 @@ The repository is public, so fixtures use made-up names and documentation addres
 (192.0.2.0/24, 198.51.100.0/24, 00:00:5e:00:53:xx). Never paste captured traffic in unchanged.
 """
 import json
-import os
-import sys
 from pathlib import Path
 
 import pytest
 
-APP = Path(__file__).resolve().parent.parent / "container"
 FIXTURES = sorted((Path(__file__).parent / "fixtures").glob("*.json"))
 
 
 @pytest.fixture
-def parse(monkeypatch):
-    monkeypatch.chdir(APP)  # the app loads its config with relative paths
-    monkeypatch.syspath_prepend(str(APP))
-    monkeypatch.setenv("LOKI_URL", "http://loki:3100")
-    monkeypatch.delenv("GEOIP_ACCOUNT_ID", raising=False)
-    monkeypatch.delenv("GEOIP_LICENSE_KEY", raising=False)
-    import main
-    from src.core import LokiExporter
+def parse(app, monkeypatch):
+    main, LokiExporter = app
 
     sent = []
 
@@ -31,7 +22,6 @@ def parse(monkeypatch):
         return cached_ip, True
 
     monkeypatch.setattr(LokiExporter, "export", export)
-    monkeypatch.setattr(LokiExporter, "cache_dns", lambda self: "127.0.0.1")
 
     def run(message):
         sent.clear()
