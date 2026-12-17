@@ -1,0 +1,22 @@
+{
+  "message": "<30>Dec 17 12:00:00 UDM-Pro UDM-Pro dnsmasq-dhcp[200]: DHCPACK(br10) 192.0.2.50 00:00:5e:00:53:11 example-host",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "type": "generic",
+      "service_name": "dnsmasq-dhcp",
+      "facility": "daemon",
+      "level": "informational",
+      "hostname": "UDM-Pro",
+      "dhcp_message": "DHCPACK",
+      "dhcp_interface": "br10"
+    },
+    "record": {
+      "service_id": "200",
+      "client_ip": "192.0.2.50",
+      "client_mac": "00:00:5e:00:53:11",
+      "client_hostname": "example-host"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

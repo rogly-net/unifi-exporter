@@ -79,6 +79,11 @@ Configuration Maps stored in `/app/config` directory of the container:
 - **Direction** label (`inbound`, `outbound`, `internal`): from the firewall zones, and `inbound` for DNAT port forwards.
 - **Port forward rule** label: the rule's name as UniFi logs it.
 
+## Data for dashboards
+- **Counters** of firewall flows (by direction, action, zones and protocol), port forwards by rule, UniFi events by name and category, DNS filter events and DHCP messages, so long time ranges are cheap to graph.
+- **Numbers** next to UniFi's text: `usage_up_bytes`, `usage_down_bytes` and `duration_seconds`. Sizes are read as decimal units (1 KB = 1000 bytes), so they are approximate.
+- **DNS filter logs** from the gateway are split into fields (`dns_domain`, `client_ip`, `client_mac`, and `dns_event_type` and `dns_category` labels), and **DHCP logs** into `dhcp_message` and `dhcp_interface` labels with `client_ip`, `client_mac` and `client_hostname`.
+
 ## Metrics
 Prometheus metrics are served at `/metrics` on `METRICS_PORT`, all prefixed `unifi_exporter_`: messages by type and parse result, dropped messages, records sent to and rejected by Loki, retries, push duration, delivery delay, queue depth, the time of the last message and the date of the GeoIP database.
 

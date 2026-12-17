@@ -34,6 +34,22 @@ def field_name(key: str) -> str:
     return "_".join(WORD.findall(key.removeprefix("UNIFI"))).lower()
 
 
+UNITS = {"B": 1, "KB": 1000, "MB": 1000 ** 2, "GB": 1000 ** 3, "TB": 1000 ** 4}
+DURATION = re.compile(r"(\d+)\s*([dhms])")
+SECONDS = {"d": 86400, "h": 3600, "m": 60, "s": 1}
+
+
+def numbers(record: dict):
+    """Adds sizes in bytes and durations in seconds, next to the text UniFi sends ("4.46 KB", "6m 22s")."""
+    for key in ("usage_up", "usage_down"):
+        match = re.fullmatch(r"([\d.]+)\s*([KMGT]?B)", record.get(key, ""))
+        if match:
+            record[f"{key}_bytes"] = round(float(match.group(1)) * UNITS[match.group(2)])
+    parts = DURATION.findall(record.get("duration", ""))
+    if parts:
+        record["duration_seconds"] = sum(int(count) * SECONDS[unit] for count, unit in parts)
+
+
 def unescape(value: str) -> str:
     return ESCAPE.sub(lambda m: {"n": "\n", "r": "\r"}.get(m.group(1), m.group(1)), value)
 
@@ -89,6 +105,7 @@ class Cef:
                 labels[name] = value
             else:
                 record[name] = value
+        numbers(record)
         return record, labels
 
     def parse(self, message: str, cached_ip: str) -> tuple:

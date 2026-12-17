@@ -1,0 +1,18 @@
+{
+  "message": "<30>Dec 17 12:00:00 UDM-Pro UDM-Pro dnsmasq-dhcp[200]: DHCP, IP range 192.0.2.100 -- 192.0.2.200, lease time 1d",
+  "expected": {
+    "labels": {
+      "source": "syslog",
+      "type": "generic",
+      "service_name": "dnsmasq-dhcp",
+      "facility": "daemon",
+      "level": "informational",
+      "hostname": "UDM-Pro"
+    },
+    "record": {
+      "service_id": "200",
+      "message": "DHCP, IP range 192.0.2.100 -- 192.0.2.200, lease time 1d"
+    },
+    "timestamp": "Dec 17 12:00:00"
+  }
+}

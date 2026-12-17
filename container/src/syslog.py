@@ -1,4 +1,5 @@
 import src.core as core
+import json
 import os
 import re
 from src import asn, services
@@ -59,7 +60,50 @@ class Syslog:
             self.record = record
             self.labels = labels
 
+    DHCP = re.compile(r"(DHCP[A-Z]+)\((\S+)\)\s+(?:(\d{1,3}(?:\.\d{1,3}){3})\s+)?((?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2})(?:\s+(\S.*))?")
+    DNS_FIELDS = {"domain": "dns_domain", "ip": "client_ip", "mac": "client_mac", "src_ip": "source_ip",
+                  "dst_ip": "destination_ip", "src_port": "source_port", "dst_port": "destination_port",
+                  "timestamp": "event_time"}
+
     def generic(self, message: str) -> Log:
+        """A device log. The gateway's DNS filter and DHCP logs are split into fields."""
+        log = self._generic(message)
+        if log:
+            service, text = log.labels.get("service_name"), log.record.get("message", "")
+            if service == "coredns" and text.startswith("{"):
+                self.dns(log, text)
+            elif service == "dnsmasq-dhcp":
+                self.dhcp(log, text)
+        return log
+
+    def dns(self, log: Log, text: str):
+        try:
+            event = json.loads(text)
+        except ValueError:
+            return
+        if not isinstance(event, dict):
+            return
+        log.labels["dns_event_type"] = str(event.pop("type", "unknown"))
+        log.labels["dns_category"] = str(event.pop("category", "unknown"))
+        event.pop("unix_milli_timestamp", None)
+        del log.record["message"]
+        for key, value in event.items():
+            log.record[self.DNS_FIELDS.get(key, key)] = value
+
+    def dhcp(self, log: Log, text: str):
+        match = self.DHCP.fullmatch(text)
+        if not match:
+            return
+        message, interface, ip, mac, hostname = match.groups()
+        log.labels["dhcp_message"] = message
+        log.labels["dhcp_interface"] = interface
+        log.record["client_mac"] = mac
+        if ip:
+            log.record["client_ip"] = ip
+        if hostname:
+            log.record["client_hostname"] = hostname
+
+    def _generic(self, message: str) -> Log:
         """
         Parses a generic Syslog message, extracting relevant fields and labels.
 
