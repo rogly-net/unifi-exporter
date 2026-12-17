@@ -20,7 +20,6 @@ STANDARD_KEYS = {
     "dpt": "destination_port",
     "proto": "protocol",
     "act": "action",
-    "app": "application",
     "cnt": "count",
     "suser": "source_user",
     "severity": "event_severity",  # "severity" is the CEF header's
