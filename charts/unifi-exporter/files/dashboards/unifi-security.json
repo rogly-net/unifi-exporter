@@ -1105,7 +1105,7 @@
           "legendFormat": "{{auto}}",
           "refId": "A",
           "queryType": "range",
-          "maxLines": 3000
+          "maxLines": 1000
         }
       ],
       "transformations": [
@@ -1215,7 +1215,7 @@
     {
       "type": "table",
       "title": "Port forward hits by country",
-      "description": "",
+      "description": "Where the traffic that reaches your port forwards comes from.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
@@ -1267,7 +1267,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "Where the traffic that reaches your port forwards comes from.",
+          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {

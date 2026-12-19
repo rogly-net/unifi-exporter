@@ -136,11 +136,11 @@ def traffic():
     d.timeseries("Busiest zone pairs", PROM, [(f"topk(8, sum by (source_zone, destination_zone) (rate({F()}[{R}])))", "{{source_zone}} to {{destination_zone}}")], "ops")
     d.row("Zones")
     d.matrix("Flows between zones", PROM, f"sum by (source_zone, destination_zone) (increase({F()}[$__range]))", "source_zone", "destination_zone",
-             "Rows are where traffic comes from, columns where it goes.", w=12, h=9)
-    d.pie("Flows by VLAN or interface", LOKI, f'sum by (source_interface) (count_over_time({L()}[$__range]))', "{{source_interface}}",
-          "The interface the flow came in on. Bridges show as VLAN numbers.", w=6, h=9)
+             "Rows are where traffic comes from, columns where it goes.", w=24, h=9)
+    d.top("Flows by VLAN or interface", LOKI, f'sort_desc(topk(15, sum by (source_interface) (count_over_time({L()}[$__range]))))', "{{source_interface}}",
+          "The interface the flow came in on. Bridges show as VLAN numbers.", w=12, h=9)
     d.pie("Flows by service", LOKI, f'sum by (destination_service) (count_over_time({L()} | destination_service != ""[$__range]))', "{{destination_service}}",
-          "Well-known destination ports by name.", w=6, h=9)
+          "Well-known destination ports by name.", w=12, h=9)
     d.row("Where")
     d.map("Where flows go and come from", [("Source", L(', source_country=~".+"'), "source_latitude", "source_longitude", "purple"),
                                           ("Destination", L(', destination_country=~".+"'), "destination_latitude", "destination_longitude", "blue")],
