@@ -733,7 +733,7 @@
     },
     {
       "type": "row",
-      "title": "Where to",
+      "title": "Clients",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -743,6 +743,198 @@
         "h": 1
       },
       "id": 12
+    },
+    {
+      "type": "table",
+      "title": "Busiest clients by traffic",
+      "description": "Download and upload together over the selected time range. Unlike the applications above, this is every client, wired and wireless.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "topk(15, sum by (client, connection) ((increase(unifi_client_receive_bytes_total[$__range]) + increase(unifi_client_transmit_bytes_total[$__range]))))",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "client": "Client",
+              "connection": "connection",
+              "Value": "Traffic"
+            },
+            "indexByName": {
+              "client": 0,
+              "connection": 1,
+              "Value": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Traffic",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Traffic"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 10
+      },
+      "id": 13
+    },
+    {
+      "type": "timeseries",
+      "title": "Busiest clients over time",
+      "description": "The eight clients using the most bandwidth at each moment.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "topk(8, sum by (client) ((rate(unifi_client_receive_bytes_total[$__rate_interval]) + rate(unifi_client_transmit_bytes_total[$__rate_interval])))) * 8",
+          "legendFormat": "{{client}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "si:bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 10
+      },
+      "id": 14
+    },
+    {
+      "type": "row",
+      "title": "Where to",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 1
+      },
+      "id": 15
     },
     {
       "type": "table",
@@ -851,11 +1043,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 39,
         "w": 8,
         "h": 10
       },
-      "id": 13
+      "id": 16
     },
     {
       "type": "table",
@@ -964,11 +1156,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 28,
+        "y": 39,
         "w": 8,
         "h": 10
       },
-      "id": 14
+      "id": 17
     },
     {
       "type": "table",
@@ -1077,11 +1269,11 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 28,
+        "y": 39,
         "w": 8,
         "h": 10
       },
-      "id": 15
+      "id": 18
     },
     {
       "type": "row",
@@ -1090,11 +1282,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 49,
         "w": 24,
         "h": 1
       },
-      "id": 16
+      "id": 19
     },
     {
       "type": "table",
@@ -1205,11 +1397,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 50,
         "w": 12,
         "h": 9
       },
-      "id": 17
+      "id": 20
     },
     {
       "type": "piechart",
@@ -1265,11 +1457,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 39,
+        "y": 50,
         "w": 6,
         "h": 9
       },
-      "id": 18
+      "id": 21
     },
     {
       "type": "piechart",
@@ -1325,11 +1517,11 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 39,
+        "y": 50,
         "w": 6,
         "h": 9
       },
-      "id": 19
+      "id": 22
     }
   ]
 }
