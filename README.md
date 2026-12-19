@@ -102,6 +102,7 @@ Logs say what happened; the console's API says what state things are in now. `py
 | Wi-Fi | `unifi_radio_*` (channel, width, power, airtime use, interference, retries, satisfaction, clients) and `unifi_ssid_*` per access point |
 | Clients | `unifi_clients` by network and kind; `unifi_client_*` per client: traffic, and for Wi-Fi clients signal, noise, link rate, retries and experience score |
 | Networks | `unifi_network_*`: clients, DHCP leases and traffic per network |
+| Load balancing | `unifi_wan_load_balance_mode`, `unifi_wan_load_balance_weight` (weighted connections only) and `unifi_wan_failover_priority` per connection: how the gateway is set to share traffic |
 | Neighbours | `unifi_neighbor_*`: other networks heard, by band and channel (one entry per network name, so a router with several counts several times; names are not kept) |
 | Traffic statistics | `unifi_dpi_application_bytes` by application and category, `unifi_flows_by_country`, and blocked flows by risk, country and policy |
 

@@ -99,6 +99,25 @@ def network_names(networks):
     return by_id, wans
 
 
+def wan_policy(networks):
+    """How the gateway is set to share traffic between its internet connections: the mode, the weight of a weighted one
+    and the failover priority. Only these named fields are read from the network settings."""
+    out = Samples()
+    for network in data(networks):
+        if network.get("purpose") != "wan":
+            continue
+        labels = {"wan": network.get("name") or "unnamed"}
+        mode = network.get("wan_load_balance_type") or "failover-only"
+        out.add("unifi_wan_load_balance_mode", "1 for the load balancing mode an internet connection is set to",
+                {**labels, "mode": mode}, 1)
+        if mode == "weighted":  # a failover-only connection has a weight in the settings, but it is not used
+            out.add("unifi_wan_load_balance_weight", "Weight of a connection in weighted load balancing", labels,
+                    network.get("wan_load_balance_weight"))
+        out.add("unifi_wan_failover_priority", "Failover priority of an internet connection, 1 is used first", labels,
+                network.get("wan_failover_priority"))
+    return out
+
+
 def health(response):
     """Site-wide health: whether each subsystem is OK, the internet connection and the last speed test."""
     out = Samples()

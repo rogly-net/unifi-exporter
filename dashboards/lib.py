@@ -229,7 +229,9 @@ class Dashboard:
                                                  "color": {"mode": "continuous-GrYlRd"}, "noValue": "0"}, "overrides": []},
                     "options": {"showHeader": True}}, w, h)
 
-    def logs(self, title, expr, description="", w=24, h=12):
+    def logs(self, title, expr, description="", h=12):
+        """Log panels always take the full width, so a line has room before it is cut off."""
+        w = 24
         self.place({"type": "logs", "title": title, "description": description, "datasource": LOKI,
                     "targets": [target(LOKI, expr)],
                     "options": {"showTime": True, "wrapLogMessage": False, "prettifyLogMessage": False,

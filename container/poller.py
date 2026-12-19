@@ -93,8 +93,8 @@ class Poller:
         return self.get(f"{NETWORK}/api/s/{self.site}/{endpoint}")
 
     def network_list(self):
-        self.networks = self.classic("rest/networkconf")  # only names and VLANs are read from it
-        return unifi_api.Samples()
+        self.networks = self.classic("rest/networkconf")  # only names, VLANs and the WAN balancing settings are read from it
+        return unifi_api.wan_policy(self.networks)
 
     def health(self):
         return unifi_api.health(self.classic("stat/health"))
