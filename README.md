@@ -237,6 +237,12 @@ The chart installs these dashboards when `dashboards.enabled` is true. Set `dash
 | **UniFi / Devices** | Device log volume, errors and warnings by device and service; internet outages, channel changes and updates; an error and warning log |
 | **UniFi / Audit** | Configuration changes and sign-ins: by admin, setting area and method, with the change log |
 | **UniFi / Log explorer** | Every log with filters for type, device, service, level and a search box; flow and port forward logs are left out by default |
+| **UniFi / Internet** | The internet connections, from the API poller: link, speed, latency, availability, errors, download and upload per connection, and the speed tests |
+| **UniFi / Infrastructure** | Devices from the API poller: status, firmware updates, CPU, memory, temperature, PoE use against the budget, busiest ports, ports with errors or link flaps, and per-network clients, leases and traffic |
+| **UniFi / Wi-Fi quality** | Radios and clients from the API poller: airtime, interference, retries and channels per radio; every Wi-Fi client's signal and experience, weakest first; neighbouring networks by channel |
+| **UniFi / Applications** | Traffic by application and category, flows by country, what the firewall blocked and by which policy, and the busiest clients, from the console's traffic statistics |
+
+The last four need the [API poller](#unifi-api-poller) and only use the Prometheus datasource.
 
 "Traffic" counts logged firewall flows, not bandwidth: the firewall logs connections that rules chose to log, not every packet.
 

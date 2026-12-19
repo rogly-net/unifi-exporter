@@ -10,7 +10,10 @@ NAMES = {"source_organization": "Network owner", "destination_organization": "Ne
          "dns_domain": "Domain", "rule": "Rule", "source_interface": "Interface", "ap": "Access point", "who": "Client",
          "wifi_name": "Network", "wifi_band": "Band", "wifi_channel": "Channel", "client_hostname": "Client", "hostname": "Device",
          "service_name": "Service", "level": "Level", "admin": "Admin", "section": "Setting area", "access_method": "Method",
-         "dhcp_message": "Message", "type": "Type"}
+         "dhcp_message": "Message", "type": "Type", "wan": "Connection", "device": "Device", "name": "Port", "port": "Port number",
+         "ssid": "Wi-Fi network", "radio": "Radio", "application": "Application", "category": "Category", "country": "Country",
+         "policy": "Policy", "network": "Network", "channel": "Channel", "risk": "Risk", "client": "Client", "model": "Model",
+         "version": "Firmware", "ip": "Address"}
 FW = '{job="$job", service_name="firewall"'  # an open selector: add filters and "}"
 LEVELS_BAD = "warning|error|critical|alert|emergency"
 
@@ -76,16 +79,18 @@ class Dashboard:
         self.x = 0
 
     def stat(self, title, ds, expr, unit="short", steps=None, description="", w=4, h=4, instant=True, color_mode="value",
-             legend="", color=None, big=False):
+             legend="", color=None, big=False, mappings=None, spark=False, decimals=None):
         """color: a fixed colour for the number, as in the original dashboards; without it the thresholds colour it. big: a larger number."""
         self.place({"type": "stat", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, expr, legend, instant=instant)],
-                    "fieldConfig": {"defaults": {"unit": "locale" if unit == "short" else unit, "decimals": 0 if unit == "short" else None,
+                    "fieldConfig": {"defaults": {"unit": "locale" if unit == "short" else unit,
+                                                 "decimals": decimals if decimals is not None else (0 if unit == "short" else None),
+                                                 **({"mappings": mappings} if mappings else {}),
                                                  "thresholds": steps or thresholds(("blue", None)),
                                                  "color": {"mode": "fixed", "fixedColor": color} if color else {"mode": "thresholds"}, "noValue": "0"},
                                     "overrides": []},
                     "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
-                                "colorMode": color_mode, "graphMode": "none", "textMode": "auto", "justifyMode": "center", "orientation": "auto",
+                                "colorMode": color_mode, "graphMode": "area" if spark else "none", "textMode": "auto", "justifyMode": "center", "orientation": "auto",
                                 "text": {"titleSize": 15, "valueSize": 60 if big else 40}}}, w, h)
 
     def timeseries(self, title, ds, queries, unit="short", stack=False, description="", w=12, h=8, overrides=None,
@@ -126,10 +131,10 @@ class Dashboard:
                                                                   {"id": "min", "value": 0}]}]},
                     "options": {"showHeader": True, "footer": {"show": False}, "cellHeight": "sm"}}, w, h)
 
-    def pie(self, title, ds, expr, legend, description="", w=6, h=8, overrides=None):
+    def pie(self, title, ds, expr, legend, description="", w=6, h=8, overrides=None, unit=None):
         self.place({"type": "piechart", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, expr, legend, instant=True)],
-                    "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": overrides or []},
+                    "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, **({"unit": unit} if unit else {})}, "overrides": overrides or []},
                     "options": {"pieType": "donut", "displayLabels": [], "legend": {"displayMode": "table",
                                 "placement": "right", "showLegend": True, "values": ["value", "percent"]},
                                 "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": ds is LOKI},
@@ -151,6 +156,64 @@ class Dashboard:
                     "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": True}},
                                     "overrides": []},
                     "options": {"showHeader": True, "footer": {"show": False}}}, w, h)
+
+    def gauges(self, title, ds, expr, legend, unit="percentunit", steps=None, minimum=0, maximum=1, description="", w=8, h=8):
+        """One horizontal bar per series, for ratios such as airtime use or PoE against its budget."""
+        self.place({"type": "bargauge", "title": title, "description": description, "datasource": ds,
+                    "targets": [target(ds, expr, legend, instant=True)],
+                    "fieldConfig": {"defaults": {"unit": unit, "min": minimum, "max": maximum, "noValue": "none",
+                                                 "thresholds": steps or thresholds(("green", None), ("orange", 0.6), ("red", 0.85)),
+                                                 "color": {"mode": "thresholds"}}, "overrides": []},
+                    "options": {"displayMode": "gradient", "orientation": "horizontal", "showUnfilled": True,
+                                "valueMode": "color", "namePlacement": "auto",
+                                "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}}, w, h)
+
+    def joined(self, title, ds, queries, key, labels=None, description="", w=24, h=10, sort=None, descending=True):
+        """Several instant queries as one table with a row per `key` (a label every query keeps).
+
+        queries: [dict(expr, name, unit, cell, minimum, maximum, steps, mappings)]; `name` None leaves a query's value out,
+        which is how the first query can supply only the label columns in `labels` ({label: heading}).
+        cell: "gauge" draws a bar, "colour" colours the cell by its thresholds or mappings.
+        """
+        targets, rename, hidden, overrides = [], {key: NAMES.get(key, key)}, {"Time": True}, []
+        for i, q in enumerate(queries):
+            ref = chr(65 + i)
+            targets.append(target(ds, q["expr"], "", ref=ref, instant=True, table=True))
+            hidden[f"Time {i + 1}"] = True
+            if q.get("name") is None:
+                hidden[f"Value #{ref}"] = True
+                continue
+            rename[f"Value #{ref}"] = q["name"]
+            props = []
+            if q.get("unit"):
+                props.append({"id": "unit", "value": q["unit"]})
+            if q.get("mappings"):
+                props.append({"id": "mappings", "value": q["mappings"]})
+            if q.get("steps"):
+                props += [{"id": "thresholds", "value": q["steps"]}, {"id": "color", "value": {"mode": "thresholds"}}]
+            if q.get("minimum") is not None:
+                props.append({"id": "min", "value": q["minimum"]})
+            if q.get("maximum") is not None:
+                props.append({"id": "max", "value": q["maximum"]})
+            if q.get("cell") == "gauge":
+                props.append({"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "gradient"}})
+            elif q.get("cell") == "colour":
+                props.append({"id": "custom.cellOptions", "value": {"type": "color-text"}})
+            if props:
+                overrides.append({"matcher": {"id": "byName", "options": q["name"]}, "properties": props})
+        rename.update(labels or {})
+        order = [rename.get(key, key)] + [h for k, h in (labels or {}).items() if k != key]
+        order += [q["name"] for q in queries if q.get("name")]
+        transformations = [{"id": "joinByField", "options": {"byField": key, "mode": "outer"}},
+                           {"id": "organize", "options": {"excludeByName": hidden, "renameByName": rename,
+                                                          "indexByName": {name: i for i, name in enumerate(order)}}}]
+        if sort:
+            transformations.append({"id": "sortBy", "options": {"sort": [{"field": sort, "desc": descending}]}})
+        self.place({"type": "table", "title": title, "description": description, "datasource": ds, "targets": targets,
+                    "transformations": transformations,
+                    "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}, "filterable": True},
+                                                 "noValue": "–"}, "overrides": overrides},
+                    "options": {"showHeader": True, "footer": {"show": False}, "cellHeight": "sm"}}, w, h)
 
     def matrix(self, title, ds, expr, rows, cols, description="", w=12, h=8):
         self.place({"type": "table", "title": title, "description": description, "datasource": ds,
