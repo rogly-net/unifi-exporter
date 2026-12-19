@@ -15,7 +15,7 @@ def pipeline():
     d = Dashboard("unifi-pipeline", "UniFi / Pipeline",
                   "Is the exporter receiving, parsing and delivering UniFi logs? Built from the exporter's own metrics.",
                   BASE + [metric_variable("namespace", "Namespace", "label_values(unifi_exporter_queue_messages, namespace)", False),
-                          metric_variable("pod", "Pod", 'label_values(unifi_exporter_queue_messages{namespace="$namespace"}, pod)')])
+                          metric_variable("pod", "Pod", 'label_values(unifi_exporter_queue_messages{namespace=~"$namespace"}, pod)')])
     P = 'pod=~"$pod"'
     d.row("Status")
     d.stat("Last log received", PROM, f"time() - max(unifi_exporter_last_message_timestamp_seconds{{{P}}})", "s",
@@ -51,11 +51,11 @@ def pipeline():
     d.row("Databases and resources")
     age = lambda metric: f"time() - min({metric}{{{P}}} > 0)"
     stale = thresholds(("green", None), ("orange", 14 * 86400), ("red", 30 * 86400))
-    d.stat("GeoIP database age", PROM, age("unifi_exporter_geoip_database_timestamp_seconds"), "s", stale, "MaxMind updates it twice a week.", w=3)
-    d.stat("ASN database age", PROM, age("unifi_exporter_asn_database_timestamp_seconds"), "s", stale, w=3)
-    sel = f'namespace="$namespace", {P}, container="unifi-exporter"'
-    d.timeseries("CPU", PROM, [(f"sum by (pod) (rate(container_cpu_usage_seconds_total{{{sel}}}[{R}]))", "{{pod}}")], "none", w=9, description="Cores in use.")
-    d.timeseries("Memory", PROM, [(f"sum by (pod) (container_memory_working_set_bytes{{{sel}}})", "{{pod}}")], "bytes", w=9)
+    d.stat("GeoIP database age", PROM, age("unifi_exporter_geoip_database_timestamp_seconds"), "s", stale, "MaxMind updates it twice a week.", w=4)
+    d.stat("ASN database age", PROM, age("unifi_exporter_asn_database_timestamp_seconds"), "s", stale, w=4)
+    sel = f'namespace=~"$namespace", {P}, container="unifi-exporter"'
+    d.timeseries("CPU", PROM, [(f"sum by (pod) (rate(container_cpu_usage_seconds_total{{{sel}}}[{R}]))", "{{pod}}")], "none", w=8, description="Cores in use.")
+    d.timeseries("Memory", PROM, [(f"sum by (pod) (container_memory_working_set_bytes{{{sel}}})", "{{pod}}")], "bytes", w=8)
     d.write(os.path.join(OUT, "unifi-pipeline.json"))
 
 
@@ -100,9 +100,9 @@ def command_center():
     d.top("Busiest clients", LOKI,
           f'sort_desc(topk(10, sum by (source_ip) (count_over_time({fw("direction=~\"outbound|internal\"")}[$__range]))))',
           "{{source_ip}}", description="Internal addresses starting the most logged flows.")
-    d.logs("Recent UniFi events needing a look", '{job="$job", type="cef", level=~"%s"}' % LEVELS_BAD,
+    d.logs("Recent UniFi events needing a look", '{job="$job", type="cef", level=~"%s"} | json message="message" | line_format "{{.event_name}}: {{.message}}"' % LEVELS_BAD,
            "UniFi events with warning severity or worse.", w=12, h=12)
-    d.logs("Recent device errors", '{job="$job", type="generic", level=~"error|critical|alert|emergency"}',
+    d.logs("Recent device errors", '{job="$job", type="generic", level=~"error|critical|alert|emergency"} | json message="message" | line_format "{{.service_name}} {{.message}}"',
            "Logs from UniFi devices with error severity or worse.", w=12, h=12)
     d.write(os.path.join(OUT, "unifi-command-center.json"))
 
@@ -156,7 +156,8 @@ def traffic():
           "Inbound connections to each port forward.", w=8)
     d.timeseries("Port forward hits per second", PROM, [(f'sum by (rule) (rate(unifi_exporter_port_forwards_total{{type="DNAT"}}[{R}]))', "{{rule}}")], "ops", w=16)
     d.row("Flow log")
-    d.logs("Flows", L() + ' | source_ip=~"$source_ip" | destination_ip=~"$destination_ip" | destination_port=~"$destination_port"',
+    d.logs("Flows", L() + ' | source_ip=~"$source_ip" | destination_ip=~"$destination_ip" | destination_port=~"$destination_port"'
+           ' | line_format "{{.source_ip}} port {{.source_port}} to {{.destination_ip}} port {{.destination_port}} {{.protocol}} {{.action}} {{.direction}} ({{.source_zone}} to {{.destination_zone}})"',
            "Filtered by the variables above. The address and port boxes take regular expressions.", h=16)
     d.write(os.path.join(OUT, "unifi-traffic.json"))
 
@@ -201,7 +202,7 @@ def security():
           "{{source_organization}}", color=WARN)
     d.row("Intrusion prevention")
     d.timeseries("Threat events by name", PROM, [(f"sum by (event_name) (increase(unifi_exporter_cef_events_total{{event_name=~\"Threat Detected.*\"}}[{R}]))", "{{event_name}}")], "short", stack=True, w=8, h=9)
-    d.logs("Recent threats", '{job="$job", type="cef", event_name=~"Threat Detected.*"}', "Signature, risk, source and policy are in each entry.", w=16, h=9)
+    d.logs("Recent threats", '{job="$job", type="cef", event_name=~"Threat Detected.*"} | line_format "{{.ips_signature}} | {{.source_ip}} to {{.destination_ip}} port {{.destination_port}}"', "Signature, risk, source and policy are in each entry.", w=16, h=9)
     d.row("DNS filter")
     d.timeseries("Blocks by category", PROM, [(f"sum by (category) (increase(unifi_exporter_dns_filter_events_total[{R}]))", "{{category}}")], "short", stack=True, w=8)
     d.top("Most blocked domains", LOKI, 'sort_desc(topk(10, sum by (dns_domain) (count_over_time({job="$job", dns_event_type!=""}[$__range]))))', "{{dns_domain}}", w=8, color=WARN)

@@ -253,7 +253,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -316,7 +316,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -387,7 +387,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -449,7 +449,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -520,7 +520,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -583,7 +583,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -646,7 +646,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -709,7 +709,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -772,7 +772,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -835,7 +835,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -1120,7 +1120,7 @@
       "id": 18
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "Blocked inbound by source",
       "description": "Who the firewall is turning away most.",
       "datasource": {
@@ -1134,47 +1134,92 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (source_organization, source_country) (count_over_time({job=\"$job\", service_name=\"firewall\", direction=\"inbound\", action=\"deny\"}[$__range]))))",
-          "legendFormat": "{{source_organization}} ({{source_country}})",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "source_organization": "Network owner",
+              "source_country": "Country",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "source_organization": 0,
+              "source_country": 1,
+              "Value #A": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 0,
@@ -1185,7 +1230,7 @@
       "id": 19
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "Blocked inbound by service",
       "description": "What they are trying to reach.",
       "datasource": {
@@ -1199,47 +1244,92 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (destination_service, destination_port) (count_over_time({job=\"$job\", service_name=\"firewall\", direction=\"inbound\", action=\"deny\"}[$__range]))))",
-          "legendFormat": "{{destination_service}} {{destination_port}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "destination_service": "Service",
+              "destination_port": "Port",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "destination_service": 0,
+              "destination_port": 1,
+              "Value #A": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "orange",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 8,
@@ -1250,7 +1340,7 @@
       "id": 20
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "Busiest clients",
       "description": "Internal addresses starting the most logged flows.",
       "datasource": {
@@ -1264,47 +1354,90 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (source_ip) (count_over_time({job=\"$job\", service_name=\"firewall\", direction=~\"outbound|internal\"}[$__range]))))",
-          "legendFormat": "{{source_ip}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "source_ip": "Address",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "source_ip": 0,
+              "Value #A": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 16,
@@ -1328,7 +1461,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{job=\"$job\", type=\"cef\", level=~\"warning|error|critical|alert|emergency\"}",
+          "expr": "{job=\"$job\", type=\"cef\", level=~\"warning|error|critical|alert|emergency\"} | json message=\"message\" | line_format \"{{.event_name}}: {{.message}}\"",
           "legendFormat": "",
           "refId": "A",
           "queryType": "range",
@@ -1366,7 +1499,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{job=\"$job\", type=\"generic\", level=~\"error|critical|alert|emergency\"}",
+          "expr": "{job=\"$job\", type=\"generic\", level=~\"error|critical|alert|emergency\"} | json message=\"message\" | line_format \"{{.service_name}} {{.message}}\"",
           "legendFormat": "",
           "refId": "A",
           "queryType": "range",

@@ -1,9 +1,13 @@
 """Small helpers for generating Grafana dashboards, so that every panel shares the same conventions."""
 import json
+import re
 
 LOKI = {"type": "loki", "uid": "$" + "{datasource}"}
 PROM = {"type": "prometheus", "uid": "$" + "{metrics}"}
 DENY, PERMIT, WARN = "red", "green", "orange"
+NAMES = {"source_organization": "Network owner", "destination_organization": "Network owner", "source_country": "Country",
+         "destination_service": "Service", "destination_port": "Port", "source_ip": "Address", "client_ip": "Client",
+         "dns_domain": "Domain", "rule": "Rule", "source_interface": "Interface"}
 FW = '{job="$job", service_name="firewall"'  # an open selector: add filters and "}"
 LEVELS_BAD = "warning|error|critical|alert|emergency"
 
@@ -72,7 +76,7 @@ class Dashboard:
              legend=""):
         self.place({"type": "stat", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, expr, legend, instant=instant)],
-                    "fieldConfig": {"defaults": {"unit": unit, "decimals": 0 if unit == "short" else None,
+                    "fieldConfig": {"defaults": {"unit": "locale" if unit == "short" else unit, "decimals": 0 if unit == "short" else None,
                                                  "thresholds": steps or thresholds(("blue", None)),
                                                  "color": {"mode": "thresholds"}, "noValue": "0"}, "overrides": []},
                     "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
@@ -94,15 +98,27 @@ class Dashboard:
                                 "tooltip": {"mode": "multi", "sort": "desc"}}}, w, h)
 
     def top(self, title, ds, expr, legend, unit="short", description="", w=8, h=8, color="blue"):
-        """A ranked bar chart of an instant query."""
-        self.place({"type": "bargauge", "title": title, "description": description, "datasource": ds,
-                    "targets": [target(ds, expr, legend, instant=True)],
-                    "fieldConfig": {"defaults": {"unit": unit, "color": {"mode": "fixed", "fixedColor": color},
-                                                 "thresholds": thresholds((color, None)), "min": 0, "noValue": "none"},
-                                    "overrides": []},
-                    "options": {"orientation": "horizontal", "displayMode": "gradient", "showUnfilled": True,
-                                "valueMode": "color", "namePlacement": "left", "minVizHeight": 16, "sizing": "auto",
-                                "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}}, w, h)
+        """A ranked list of an instant query: label columns and a bar in the count column.
+
+        A table is used because Loki returns an instant query to Grafana as one table, which a bar gauge
+        would collapse into a single bar.
+        """
+        labels = re.findall(r"\{\{(\w+)\}\}", legend)
+        value = "Value #A" if ds is LOKI else "Value"
+        columns = {label: NAMES.get(label, label) for label in labels}
+        columns[value] = "Count"
+        self.place({"type": "table", "title": title, "description": description, "datasource": ds,
+                    "targets": [target(ds, expr, "", instant=True, table=True)],
+                    "transformations": [{"id": "merge", "options": {}},
+                                        {"id": "organize", "options": {"excludeByName": {"Time": True}, "renameByName": columns,
+                                                                       "indexByName": {k: i for i, k in enumerate(columns)}}},
+                                        {"id": "sortBy", "options": {"sort": [{"field": "Count", "desc": True}]}}],
+                    "fieldConfig": {"defaults": {"unit": unit, "custom": {"align": "auto", "cellOptions": {"type": "auto"}}, "noValue": "none"},
+                                    "overrides": [{"matcher": {"id": "byName", "options": "Count"},
+                                                   "properties": [{"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "gradient"}},
+                                                                  {"id": "color", "value": {"mode": "fixed", "fixedColor": color}},
+                                                                  {"id": "min", "value": 0}]}]},
+                    "options": {"showHeader": True, "footer": {"show": False}, "cellHeight": "sm"}}, w, h)
 
     def pie(self, title, ds, expr, legend, description="", w=6, h=8):
         self.place({"type": "piechart", "title": title, "description": description, "datasource": ds,
@@ -110,12 +126,15 @@ class Dashboard:
                     "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": []},
                     "options": {"pieType": "donut", "displayLabels": [], "legend": {"displayMode": "table",
                                 "placement": "right", "showLegend": True, "values": ["value", "percent"]},
-                                "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                                "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": ds is LOKI},
                                 "tooltip": {"mode": "single"}}}, w, h)
 
     def table(self, title, ds, expr, columns, description="", w=24, h=10, sort="Value", loki=True):
         """An instant query as a table. columns: {label or "Value": heading}, in display order."""
         hidden = {"Time": True}
+        if loki:
+            columns = {("Value #A" if k == "Value" else k): v for k, v in columns.items()}
+            sort = "Value #A" if sort == "Value" else sort
         order = list(columns)
         self.place({"type": "table", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, expr, "", instant=True, table=True)],
@@ -167,9 +186,9 @@ class Dashboard:
             file.write("\n")
 
 
-def datasource_variable(name, label, kind):
+def datasource_variable(name, label, kind, regex=""):
     return {"type": "datasource", "name": name, "label": label, "query": kind, "refresh": 1, "hide": 0,
-            "current": {}, "options": [], "regex": ""}
+            "current": {}, "options": [], "regex": regex}
 
 
 def constant(name, value):
