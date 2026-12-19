@@ -289,7 +289,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "text"
           },
           "noValue": "0"
         },
@@ -307,13 +308,17 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
       },
       "gridPos": {
         "x": 0,
         "y": 1,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "id": 2
     },
@@ -352,7 +357,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "green"
           },
           "noValue": "0"
         },
@@ -370,13 +376,17 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
       },
       "gridPos": {
         "x": 4,
         "y": 1,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "id": 3
     },
@@ -415,7 +425,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "red"
           },
           "noValue": "0"
         },
@@ -433,13 +444,17 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
       },
       "gridPos": {
         "x": 8,
         "y": 1,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "id": 4
     },
@@ -478,7 +493,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "purple"
           },
           "noValue": "0"
         },
@@ -496,13 +512,17 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
       },
       "gridPos": {
         "x": 12,
         "y": 1,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "id": 5
     },
@@ -541,7 +561,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "blue"
           },
           "noValue": "0"
         },
@@ -559,13 +580,17 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
       },
       "gridPos": {
         "x": 16,
         "y": 1,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "id": 6
     },
@@ -604,7 +629,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "yellow"
           },
           "noValue": "0"
         },
@@ -622,13 +648,17 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
       },
       "gridPos": {
         "x": 20,
         "y": 1,
         "w": 4,
-        "h": 4
+        "h": 5
       },
       "id": 7
     },
@@ -663,7 +693,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 25,
+            "fillOpacity": 40,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -687,7 +720,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 6,
         "w": 12,
         "h": 8
       },
@@ -724,7 +757,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -779,7 +815,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 6,
         "w": 12,
         "h": 8
       },
@@ -816,7 +852,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 25,
+            "fillOpacity": 40,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -840,7 +879,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 14,
         "w": 12,
         "h": 8
       },
@@ -877,7 +916,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -901,7 +943,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 14,
         "w": 12,
         "h": 8
       },
@@ -914,7 +956,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 22,
         "w": 24,
         "h": 1
       },
@@ -973,7 +1015,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 23,
         "w": 12,
         "h": 9
       },
@@ -1032,7 +1074,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 22,
+        "y": 23,
         "w": 6,
         "h": 9
       },
@@ -1091,11 +1133,174 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 22,
+        "y": 23,
         "w": 6,
         "h": 9
       },
       "id": 15
+    },
+    {
+      "type": "row",
+      "title": "Where",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 1
+      },
+      "id": 16
+    },
+    {
+      "type": "geomap",
+      "title": "Where flows go and come from",
+      "description": "Recent flows with a known location (the latest 3000 per layer). Purple is where they come from, blue where they go.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{job=\"$job\", service_name=\"firewall\", type=\"flow\", direction=~\"$direction\", action=~\"$action\", source_zone=~\"$source_zone\", destination_zone=~\"$destination_zone\", protocol=~\"$protocol\", source_country=~\".+\"} | json latitude=\"source_latitude\", longitude=\"source_longitude\" | latitude =~ `.+` | longitude =~ `.+`",
+          "legendFormat": "{{auto}}",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 3000
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{job=\"$job\", service_name=\"firewall\", type=\"flow\", direction=~\"$direction\", action=~\"$action\", source_zone=~\"$source_zone\", destination_zone=~\"$destination_zone\", protocol=~\"$protocol\", destination_country=~\".+\"} | json latitude=\"destination_latitude\", longitude=\"destination_longitude\" | latitude =~ `.+` | longitude =~ `.+`",
+          "legendFormat": "{{auto}}",
+          "refId": "B",
+          "queryType": "range",
+          "maxLines": 3000
+        }
+      ],
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "delimiter": ",",
+            "source": "labels"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "destinationType": "number",
+                "targetField": "latitude"
+              },
+              {
+                "destinationType": "number",
+                "targetField": "longitude"
+              }
+            ],
+            "fields": {}
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "view": {
+          "id": "coords",
+          "lat": 25,
+          "lon": 10,
+          "zoom": 2
+        },
+        "basemap": {
+          "type": "default",
+          "name": "Layer 0",
+          "config": {}
+        },
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": false,
+          "showAttribution": false
+        },
+        "tooltip": {
+          "mode": "details"
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Source",
+            "tooltip": true,
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "purple"
+                },
+                "opacity": 0.55,
+                "size": {
+                  "fixed": 6,
+                  "min": 2,
+                  "max": 15
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                }
+              }
+            }
+          },
+          {
+            "type": "markers",
+            "name": "Destination",
+            "tooltip": true,
+            "filterData": {
+              "id": "byRefId",
+              "options": "B"
+            },
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": {
+                  "fixed": "blue"
+                },
+                "opacity": 0.55,
+                "size": {
+                  "fixed": 6,
+                  "min": 2,
+                  "max": 15
+                },
+                "symbol": {
+                  "fixed": "img/icons/marker/circle.svg",
+                  "mode": "fixed"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 14
+      },
+      "id": 17
     },
     {
       "type": "row",
@@ -1104,11 +1309,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 47,
         "w": 24,
         "h": 1
       },
-      "id": 16
+      "id": 18
     },
     {
       "type": "table",
@@ -1212,11 +1417,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 48,
         "w": 8,
         "h": 8
       },
-      "id": 17
+      "id": 19
     },
     {
       "type": "table",
@@ -1320,11 +1525,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 32,
+        "y": 48,
         "w": 8,
         "h": 8
       },
-      "id": 18
+      "id": 20
     },
     {
       "type": "table",
@@ -1430,11 +1635,11 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 32,
+        "y": 48,
         "w": 8,
         "h": 8
       },
-      "id": 19
+      "id": 21
     },
     {
       "type": "row",
@@ -1443,11 +1648,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 56,
         "w": 24,
         "h": 1
       },
-      "id": 20
+      "id": 22
     },
     {
       "type": "table",
@@ -1553,11 +1758,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 41,
+        "y": 57,
         "w": 8,
         "h": 8
       },
-      "id": 21
+      "id": 23
     },
     {
       "type": "timeseries",
@@ -1590,7 +1795,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -1614,11 +1822,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 41,
+        "y": 57,
         "w": 16,
         "h": 8
       },
-      "id": 22
+      "id": 24
     },
     {
       "type": "row",
@@ -1627,11 +1835,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 65,
         "w": 24,
         "h": 1
       },
-      "id": 23
+      "id": 25
     },
     {
       "type": "logs",
@@ -1665,11 +1873,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 50,
+        "y": 66,
         "w": 24,
         "h": 16
       },
-      "id": 24
+      "id": 26
     }
   ]
 }
