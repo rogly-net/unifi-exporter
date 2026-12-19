@@ -101,6 +101,10 @@ spec:
               value: {{ .Values.config.logLevel | quote }}
             - name: TZ
               value: {{ .Values.config.timezone | quote }}
+            {{- with .Values.config.zoneNames }}
+            - name: ZONE_NAMES
+              value: {{ . | quote }}
+            {{- end }}
             - name: LOKI_URL
               {{- if .Values.loki.enabled }}
               value: http://{{ .Release.Name }}-loki-gateway:{{ .Values.loki.gateway.service.port }}

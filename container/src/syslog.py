@@ -4,6 +4,19 @@ import os
 import re
 from src import asn, services
 
+
+def zone_names() -> dict:
+    """Display names for firewall zones, from ZONE_NAMES="LAN=Internal,CUSTOM1=Untrusted".
+
+    The firewall logs only the zone's built-in code, such as CUSTOM1. Zones without an entry keep their code.
+    """
+    names = {}
+    for pair in os.getenv("ZONE_NAMES", "").split(","):
+        code, _, name = pair.partition("=")
+        if code.strip() and name.strip():
+            names[code.strip()] = name.strip()
+    return names
+
 class Syslog:
     """
     Syslog message parser and handler.
@@ -393,8 +406,9 @@ class Syslog:
             if zone_info:
                 zones = zone_info.value.split("_")
                 if len(zones) == 2:
-                    self.labels["source_zone"] = zones[0]
-                    self.labels["destination_zone"] = zones[1]
+                    names = zone_names()
+                    self.labels["source_zone"] = names.get(zones[0], zones[0])
+                    self.labels["destination_zone"] = names.get(zones[1], zones[1])
                     # Traffic is inbound when it comes from the internet, outbound when it goes there
                     if zones[0] == "WAN" and zones[1] != "WAN":
                         self.labels["direction"] = "inbound"

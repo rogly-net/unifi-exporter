@@ -14,6 +14,19 @@ def pushed(loki):
             for stream in payload["streams"] for value in [(stream["stream"], v) for v in stream["values"]]]
 
 
+def test_zone_codes_are_renamed_from_the_setting(parse, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("ZONE_NAMES", "WAN=External, LOCAL=Gateway,CUSTOM1=Untrusted")
+    labels = parse(FLOW)[0]["labels"]
+    assert (labels["source_zone"], labels["destination_zone"]) == ("External", "Gateway")
+    assert labels["direction"] == "inbound"  # still decided from the firewall's own code
+
+
+def test_zones_without_a_name_keep_their_code(parse, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("ZONE_NAMES", "LAN=Internal")
+    labels = parse(FLOW)[0]["labels"]
+    assert (labels["source_zone"], labels["destination_zone"]) == ("WAN", "LOCAL")
+
+
 def test_addresses_and_ports_are_sent_as_structured_metadata(exporter, loki, monkeypatch):  # noqa: F811
     from src.core import LokiExporter
 

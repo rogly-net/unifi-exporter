@@ -11,6 +11,9 @@ deploymentMode: "statefulset"
 config:
   logLevel: informational
   timezone: UTC
+  # Display names for firewall zones. The firewall logs only the zone code (LAN, WAN, LOCAL, GUEST, CUSTOM1...).
+  # Format: "CODE=Name,CODE=Name". Zones without an entry keep their code.
+  zoneNames: ""
   loki:
     url: "http://loki:3100"
   geoip:
