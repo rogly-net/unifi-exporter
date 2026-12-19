@@ -56,6 +56,24 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
+The poller is a separate Deployment from the same chart. Its selector differs from the exporter's so that the
+syslog Service and the exporter's PodMonitor never pick it up.
+*/}}
+{{- define "unifi-exporter.pollerSelectorLabels" -}}
+app.kubernetes.io/name: {{ include "unifi-exporter.name" . }}-poller
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "unifi-exporter.pollerLabels" -}}
+helm.sh/chart: {{ include "unifi-exporter.chart" . }}
+{{ include "unifi-exporter.pollerSelectorLabels" . }}
+{{- if .Chart.AppVersion }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- end }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{/*
 Create the name of the service account to use
 */}}
 {{- define "unifi-exporter.serviceAccountName" -}}

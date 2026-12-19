@@ -91,6 +91,38 @@ Prometheus metrics are served at `/metrics` on `METRICS_PORT`, all prefixed `uni
 
 With the Helm chart, set `metrics.podMonitor.enabled=true` to have them scraped.
 
+## UniFi API poller
+Logs say what happened; the console's API says what state things are in now. `python -u poller.py` (same image) polls the UniFi Network API and serves metrics prefixed `unifi_` (not `unifi_exporter_`):
+
+| Area | Metrics |
+|---|---|
+| Internet | `unifi_wan_*` per connection (named as in the console): link, speed, latency, availability, bytes, errors and rates; `unifi_internet_*` and `unifi_speedtest_*` from the gateway's probes and last speed test |
+| Devices | `unifi_device_*`: up, uptime, firmware update available, CPU, memory, load, temperatures, fan, PoE power and budget, clients, and an info series with model and firmware |
+| Switch ports | `unifi_port_*`: link, speed, bytes, packets, errors, drops, link flaps, PoE power, voltage and current |
+| Wi-Fi | `unifi_radio_*` (channel, width, power, airtime use, interference, retries, satisfaction, clients) and `unifi_ssid_*` per access point |
+| Clients | `unifi_clients` by network and kind; `unifi_client_*` per client: traffic, and for Wi-Fi clients signal, noise, link rate, retries and experience score |
+| Networks | `unifi_network_*`: clients, DHCP leases and traffic per network |
+| Neighbours | `unifi_neighbor_*`: other access points heard, by band and channel (their names are not kept) |
+| Traffic statistics | `unifi_dpi_application_bytes` by application and category, `unifi_flows_by_country`, and blocked flows by risk, country and policy |
+
+The traffic statistics come from an endpoint the console uses itself rather than its documented API, so a UniFi update may change it. They are totals over a window (a day by default, `DPI_PERIOD`), so they go up and down; they are not counters. The poller tells you when a source fails (`unifi_api_up`, `unifi_api_poll_errors_total`) and keeps that source's last values rather than inventing new ones.
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `UNIFI_URL` | The console, e.g. `https://192.0.2.1` | required |
+| `UNIFI_API_KEY` | An API key made in the console under Integrations | required |
+| `UNIFI_SITE` | Site name | `default` |
+| `UNIFI_VERIFY_TLS` | `false` to accept the console's self-signed certificate | `true` |
+| `UNIFI_CA_FILE` | A certificate to trust instead of the system's | none |
+| `POLL_INTERVAL` | Seconds between polls of devices, clients and health (the rest are polled every few minutes) | `30` |
+| `CLIENT_METRICS` | `false` to leave out the series for each client | `true` |
+| `DPI_PERIOD` | Window of the traffic statistics: `HOUR`, `DAY`, `WEEK` or `MONTH` | `DAY` |
+| `METRICS_PORT` | Where the metrics are served | `9091` |
+
+The API responses also hold secrets such as Wi-Fi passphrases and device keys. The poller reads only the fields it names, and the key is never logged or exposed as a metric. The key needs read access only; the poller makes no changes to the console.
+
+With the Helm chart, set `poller.enabled=true`, `poller.url` and `poller.existingSecret` (a Secret with the key under `UNIFI_API_KEY`, or the name in `poller.secretKey`). It runs as one replica.
+
 ## Helm (Kubernetes)
 1. Deploy UniFi-Exporter from the OCI registry
     ```bash

@@ -129,6 +129,28 @@ metrics:
     interval: 30s
     labels: {}
 
+# Polls the UniFi Network API (devices, ports, Wi-Fi radios, clients, the internet connections and the console's traffic
+# statistics) and serves it as Prometheus metrics. A separate single-replica Deployment from the same image. It needs
+# an API key made in the console under Integrations, kept in a Secret.
+poller:
+  enabled: false
+  url: "" # The console, for example https://192.0.2.1
+  existingSecret: "" # Name of a Secret holding the API key
+  secretKey: UNIFI_API_KEY # The key inside that Secret
+  site: default
+  verifyTLS: true # Set to false to accept the console's self-signed certificate
+  interval: 30 # Seconds between polls of devices, clients and health; the rest are polled less often
+  clientMetrics: true # false leaves out the series for each client
+  dpiPeriod: DAY # Window of the traffic statistics: HOUR, DAY, WEEK or MONTH
+  logLevel: INFO
+  port: 9091
+  resources: {}
+  nodeSelector: {}
+  affinity: {}
+  tolerations: []
+  podAnnotations: {}
+  deploymentAnnotations: {}
+
 # Extra environment variables to be passed to the container.
 extraEnv: []
 
