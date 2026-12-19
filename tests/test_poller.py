@@ -325,6 +325,20 @@ def test_one_source_failing_leaves_the_rest_and_keeps_old_samples(api, console):
     assert value(registry, "unifi_device_up", device="Gateway") == 1
 
 
+def test_the_poller_says_whether_it_is_the_one_reporting(api, console):
+    poller, _ = api
+    url, _ = console
+    standby = threading.Event()
+    instance = poller.Poller(url, "the-key", leader=standby)
+    instance.poll_all()
+    assert value(instance.registry, "unifi_poller_leader") == 0
+    assert value(instance.registry, "unifi_api_up", source="health") == 1  # it still polls, ready to take over
+    assert value(instance.registry, "unifi_wan_up", wan="Fibre") is None
+    standby.set()
+    assert value(instance.registry, "unifi_poller_leader") == 1
+    assert value(instance.registry, "unifi_wan_up", wan="Fibre") == 1
+
+
 def test_the_poller_will_not_start_without_a_key(api, monkeypatch):
     poller, _ = api
     monkeypatch.delenv("UNIFI_API_KEY", raising=False)

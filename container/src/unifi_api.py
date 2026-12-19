@@ -53,15 +53,18 @@ class Samples:
 class SnapshotCollector:
     """Serves the latest samples of each source, so a device that disappears stops being reported."""
 
-    def __init__(self):
+    def __init__(self, leader=None):
         self.sections = {}
         self.lock = threading.Lock()
+        self.leader = leader  # an Event; without one this is always the reporting replica
 
     def update(self, source, samples):
         with self.lock:
             self.sections[source] = samples
 
     def collect(self):
+        if self.leader is not None and not self.leader.is_set():
+            return  # a standby keeps its samples ready but reports nothing, so the series are never doubled
         with self.lock:
             sections = list(self.sections.values())
         merged = {}
