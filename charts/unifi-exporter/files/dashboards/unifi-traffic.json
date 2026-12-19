@@ -1016,13 +1016,13 @@
       "gridPos": {
         "x": 0,
         "y": 23,
-        "w": 12,
+        "w": 24,
         "h": 9
       },
       "id": 13
     },
     {
-      "type": "piechart",
+      "type": "table",
       "title": "Flows by VLAN or interface",
       "description": "The interface the flow came in on. Bridges show as VLAN numbers.",
       "datasource": {
@@ -1035,47 +1035,96 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (source_interface) (count_over_time({job=\"$job\", service_name=\"firewall\", type=\"flow\", direction=~\"$direction\", action=~\"$action\", source_zone=~\"$source_zone\", destination_zone=~\"$destination_zone\", protocol=~\"$protocol\"}[$__range]))",
-          "legendFormat": "{{source_interface}}",
+          "expr": "sort_desc(topk(15, sum by (source_interface) (count_over_time({job=\"$job\", service_name=\"firewall\", type=\"flow\", direction=~\"$direction\", action=~\"$action\", source_zone=~\"$source_zone\", destination_zone=~\"$destination_zone\", protocol=~\"$protocol\"}[$__range]))))",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
         }
       ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "source_interface": "Interface",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "source_interface": 0,
+              "Value #A": 1
+            }
           }
         },
-        "overrides": []
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "pieType": "donut",
-        "displayLabels": [],
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "showLegend": true,
-          "values": [
-            "value",
-            "percent"
-          ]
+        "showHeader": true,
+        "footer": {
+          "show": false
         },
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": true
-        },
-        "tooltip": {
-          "mode": "single"
-        }
+        "cellHeight": "sm"
       },
       "gridPos": {
-        "x": 12,
-        "y": 23,
-        "w": 6,
+        "x": 0,
+        "y": 32,
+        "w": 12,
         "h": 9
       },
       "id": 14
@@ -1132,9 +1181,9 @@
         }
       },
       "gridPos": {
-        "x": 18,
-        "y": 23,
-        "w": 6,
+        "x": 12,
+        "y": 32,
+        "w": 12,
         "h": 9
       },
       "id": 15
@@ -1146,7 +1195,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 41,
         "w": 24,
         "h": 1
       },
@@ -1170,7 +1219,7 @@
           "legendFormat": "{{auto}}",
           "refId": "A",
           "queryType": "range",
-          "maxLines": 3000
+          "maxLines": 1000
         },
         {
           "datasource": {
@@ -1181,7 +1230,7 @@
           "legendFormat": "{{auto}}",
           "refId": "B",
           "queryType": "range",
-          "maxLines": 3000
+          "maxLines": 1000
         }
       ],
       "transformations": [
@@ -1296,7 +1345,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 42,
         "w": 24,
         "h": 14
       },
@@ -1309,7 +1358,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 56,
         "w": 24,
         "h": 1
       },
@@ -1318,7 +1367,7 @@
     {
       "type": "table",
       "title": "Destination networks (outbound)",
-      "description": "",
+      "description": "Which organisations your network talks to most.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
@@ -1370,7 +1419,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "Which organisations your network talks to most.",
+          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1417,7 +1466,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 57,
         "w": 8,
         "h": 8
       },
@@ -1525,7 +1574,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 48,
+        "y": 57,
         "w": 8,
         "h": 8
       },
@@ -1635,7 +1684,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 48,
+        "y": 57,
         "w": 8,
         "h": 8
       },
@@ -1648,7 +1697,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 65,
         "w": 24,
         "h": 1
       },
@@ -1657,7 +1706,7 @@
     {
       "type": "table",
       "title": "Hits by rule",
-      "description": "",
+      "description": "Inbound connections to each port forward.",
       "datasource": {
         "type": "prometheus",
         "uid": "${metrics}"
@@ -1711,7 +1760,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "Inbound connections to each port forward.",
+          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1758,7 +1807,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 66,
         "w": 8,
         "h": 8
       },
@@ -1822,7 +1871,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 57,
+        "y": 66,
         "w": 16,
         "h": 8
       },
@@ -1835,7 +1884,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 65,
+        "y": 74,
         "w": 24,
         "h": 1
       },
@@ -1873,7 +1922,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 75,
         "w": 24,
         "h": 16
       },

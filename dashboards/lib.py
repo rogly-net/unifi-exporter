@@ -38,7 +38,7 @@ def target(ds, expr, legend="", ref="A", instant=False, table=False, max_lines=1
 
 
 class Dashboard:
-    def __init__(self, uid, title, description, variables=(), refresh="1m", time="now-6h"):
+    def __init__(self, uid, title, description, variables=(), refresh="1m", time="now-1h"):
         self.doc = {
             "uid": uid, "title": title, "description": description, "tags": ["unifi"],
             "editable": True, "graphTooltip": 1, "refresh": refresh, "schemaVersion": 41, "version": 1,
@@ -100,7 +100,7 @@ class Dashboard:
                     "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
                                 "tooltip": {"mode": "multi", "sort": "desc"}}}, w, h)
 
-    def top(self, title, ds, expr, legend, unit="short", description="", w=8, h=8, color="blue"):
+    def top(self, title, ds, expr, legend, description="", unit="short", w=8, h=8, color="blue"):
         """A ranked list of an instant query: label columns and a bar in the count column.
 
         A table is used because Loki returns an instant query to Grafana as one table, which a bar gauge
@@ -171,7 +171,7 @@ class Dashboard:
         for i, (name, selector, latitude, longitude, color) in enumerate(layers):
             ref = chr(65 + i)
             expr = selector + ' | json latitude="%s", longitude="%s" | latitude =~ \x60.+\x60 | longitude =~ \x60.+\x60' % (latitude, longitude)
-            targets.append(target(LOKI, expr, "{{auto}}", ref=ref, max_lines=3000))
+            targets.append(target(LOKI, expr, "{{auto}}", ref=ref, max_lines=1000))
             shown.append({"type": "markers", "name": name, "tooltip": True, "filterData": {"id": "byRefId", "options": ref},
                           "config": {"showLegend": True, "style": {"color": {"fixed": color}, "opacity": 0.55,
                                                                    "size": {"fixed": 6, "min": 2, "max": 15},
