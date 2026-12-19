@@ -170,7 +170,9 @@ class Dashboard:
         targets, shown = [], []
         for i, (name, selector, latitude, longitude, color) in enumerate(layers):
             ref = chr(65 + i)
-            expr = selector + ' | json latitude="%s", longitude="%s" | latitude =~ \x60.+\x60 | longitude =~ \x60.+\x60' % (latitude, longitude)
+            side = latitude.split("_")[0]  # source or destination: which end of the flow this layer shows
+            expr = (selector + ' | json latitude="%s", longitude="%s", city="%s_city" | latitude =~ \x60.+\x60 | longitude =~ \x60.+\x60'
+                    ' | label_format address="{{.%s_ip}}", country="{{.%s_country}}", owner="{{.%s_organization}}"' % (latitude, longitude, side, side, side, side))
             targets.append(target(LOKI, expr, "{{auto}}", ref=ref, max_lines=1000))
             shown.append({"type": "markers", "name": name, "tooltip": True, "filterData": {"id": "byRefId", "options": ref},
                           "config": {"showLegend": True, "style": {"color": {"fixed": color}, "opacity": 0.55,
@@ -180,7 +182,13 @@ class Dashboard:
                     "transformations": [{"id": "extractFields", "options": {"delimiter": ",", "source": "labels"}},
                                         {"id": "convertFieldType", "options": {"conversions": [
                                             {"destinationType": "number", "targetField": "latitude"},
-                                            {"destinationType": "number", "targetField": "longitude"}], "fields": {}}}],
+                                            {"destinationType": "number", "targetField": "longitude"}], "fields": {}}},
+                                        # Show a readable tooltip instead of the log line and Loki's internal id
+                                        {"id": "filterFieldsByName", "options": {"include": {"names": [
+                                            "address", "country", "owner", "city", "action", "latitude", "longitude"]}}},
+                                        {"id": "organize", "options": {"renameByName": {
+                                            "address": "Address", "country": "Country", "owner": "Network owner", "city": "City", "action": "Action"},
+                                            "indexByName": {"address": 0, "owner": 1, "city": 2, "country": 3, "action": 4}}}],
                     "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": []},
                     "options": {"view": {"id": "coords", "lat": 25, "lon": 10, "zoom": 2},
                                 "basemap": {"type": "default", "name": "Layer 0", "config": {}},

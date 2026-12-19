@@ -1101,7 +1101,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{job=\"$job\", service_name=\"firewall\", direction=\"inbound\", action=\"deny\", source_country=~\".+\"} | json latitude=\"source_latitude\", longitude=\"source_longitude\" | latitude =~ `.+` | longitude =~ `.+`",
+          "expr": "{job=\"$job\", service_name=\"firewall\", direction=\"inbound\", action=\"deny\", source_country=~\".+\"} | json latitude=\"source_latitude\", longitude=\"source_longitude\", city=\"source_city\" | latitude =~ `.+` | longitude =~ `.+` | label_format address=\"{{.source_ip}}\", country=\"{{.source_country}}\", owner=\"{{.source_organization}}\"",
           "legendFormat": "{{auto}}",
           "refId": "A",
           "queryType": "range",
@@ -1130,6 +1130,41 @@
               }
             ],
             "fields": {}
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "address",
+                "country",
+                "owner",
+                "city",
+                "action",
+                "latitude",
+                "longitude"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "address": "Address",
+              "country": "Country",
+              "owner": "Network owner",
+              "city": "City",
+              "action": "Action"
+            },
+            "indexByName": {
+              "address": 0,
+              "owner": 1,
+              "city": 2,
+              "country": 3,
+              "action": 4
+            }
           }
         }
       ],
