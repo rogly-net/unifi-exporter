@@ -109,10 +109,10 @@
         "type": "textbox",
         "name": "client",
         "label": "Client in the logs (name, address or MAC regex)",
-        "query": ".*",
+        "query": "",
         "current": {
-          "text": ".*",
-          "value": ".*"
+          "text": "",
+          "value": ""
         },
         "options": []
       }

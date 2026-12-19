@@ -346,7 +346,7 @@ def explorer():
             "description": "flow and portforward are the firewall logs, which are most of the volume; selecting them over a long range is heavy for Loki."}
     d = Dashboard("unifi-logs", "UniFi / Log Explorer", "Search every log the exporter sends. Flow and port forward logs are left out by default because there are so many.",
                   BASE + [kind, label_variable("hostname", "Device"), label_variable("service_name", "Service"), label_variable("level", "Level"),
-                          textbox("search", "Search text (regex)")], refresh="5m", time="now-1h")
+                          textbox("search", "Search text (regex)", "")], refresh="5m", time="now-1h")
     S = '{job="$job", type=~"$type", hostname=~"$hostname", service_name=~"$service_name", level=~"$level"} |~ "(?i)$search"'
     d.row("Volume")
     d.stat("Logs", LOKI, f"sum(count_over_time({S}[$__range]))", "short", w=6, h=5, color="blue", big=True)
@@ -488,7 +488,7 @@ def wifi():
     d = Dashboard("unifi-wifi", "UniFi / Wi-Fi Quality",
                   "How the Wi-Fi is doing. Airtime, interference, retries, client signal and neighbours from the UniFi API come first; below are who connects, roams and gets addresses, from the logs.",
                   BASE + [metric_variable("ap", "Access point", "label_values(unifi_radio_channel, device)"),
-                          textbox("client", "Client in the logs (name, address or MAC regex)")], refresh="1m", time="now-1h")
+                          textbox("client", "Client in the logs (name, address or MAC regex)", "")], refresh="1m", time="now-1h")
     A = 'device=~"$ap"'
     d.row("Right now")
     d.stat("Wi-Fi clients", PROM, 'sum(unifi_clients{connection="wireless"})', "short", w=4, h=5, color="blue", big=True, spark=True)

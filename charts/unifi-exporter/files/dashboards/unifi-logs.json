@@ -180,10 +180,10 @@
         "type": "textbox",
         "name": "search",
         "label": "Search text (regex)",
-        "query": ".*",
+        "query": "",
         "current": {
-          "text": ".*",
-          "value": ".*"
+          "text": "",
+          "value": ""
         },
         "options": []
       }

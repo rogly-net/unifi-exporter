@@ -294,5 +294,7 @@ def label_variable(name, label, stream='{job="$job"}'):
             "allValue": ".*", "multi": True, "sort": 1, "current": {"text": "All", "value": "$__all"}, "options": []}
 
 
-def textbox(name, label):
-    return {"type": "textbox", "name": name, "label": label, "query": ".*", "current": {"text": ".*", "value": ".*"}, "options": []}
+def textbox(name, label, default=".*"):
+    """default is what the box holds until typed in. Use "" for a box that feeds a line filter: a filter of .* would match,
+    and so highlight, every whole line, while an empty one matches everything and highlights nothing."""
+    return {"type": "textbox", "name": name, "label": label, "query": default, "current": {"text": default, "value": default}, "options": []}
