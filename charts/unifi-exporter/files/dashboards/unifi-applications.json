@@ -550,7 +550,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "decbytes",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -566,6 +565,10 @@
               "options": "Traffic"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -798,7 +801,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -814,6 +816,10 @@
               "options": "Flows"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -908,7 +914,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -924,6 +929,10 @@
               "options": "Flows"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -1018,7 +1027,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1034,6 +1042,10 @@
               "options": "Flows"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -1143,7 +1155,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1159,6 +1170,10 @@
               "options": "Flows"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {

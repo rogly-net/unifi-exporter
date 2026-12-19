@@ -108,7 +108,7 @@ class Dashboard:
                     "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
                                 "tooltip": {"mode": "multi", "sort": "desc"}}}, w, h)
 
-    def top(self, title, ds, expr, legend, description="", unit="short", w=8, h=8, color="blue", heading="Count"):
+    def top(self, title, ds, expr, legend, description="", unit="short", w=8, h=8, color="blue", heading="Count", scale=None, rename=None):
         """A ranked list of an instant query: label columns and a bar in the count column.
 
         A table is used because Loki returns an instant query to Grafana as one table, which a bar gauge
@@ -124,11 +124,17 @@ class Dashboard:
                                         {"id": "organize", "options": {"excludeByName": {"Time": True}, "renameByName": columns,
                                                                        "indexByName": {k: i for i, k in enumerate(columns)}}},
                                         {"id": "sortBy", "options": {"sort": [{"field": heading, "desc": True}]}}],
-                    "fieldConfig": {"defaults": {"unit": unit, "custom": {"align": "auto", "cellOptions": {"type": "auto"}}, "noValue": "none"},
+                    "fieldConfig": {"defaults": {"custom": {"align": "auto", "cellOptions": {"type": "auto"}}, "noValue": "none"},
+                                    # the unit belongs to the value column only: label columns such as a channel number are numbers too
                                     "overrides": [{"matcher": {"id": "byName", "options": heading},
-                                                   "properties": [{"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "gradient"}},
+                                                   "properties": [{"id": "unit", "value": unit},
+                                                                  {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "gradient"}},
                                                                   {"id": "color", "value": {"mode": "fixed", "fixedColor": color}},
-                                                                  {"id": "min", "value": 0}]}]},
+                                                                  {"id": "min", "value": scale[0] if scale else 0}]
+                                                   + ([{"id": "max", "value": scale[1]}] if scale else [])}]
+                                    + [{"matcher": {"id": "byName", "options": NAMES.get(label, label)},
+                                        "properties": [{"id": "mappings", "value": [{"type": "value", "options": {k: {"text": v} for k, v in values.items()}}]}]}
+                                       for label, values in (rename or {}).items()]},
                     "options": {"showHeader": True, "footer": {"show": False}, "cellHeight": "sm"}}, w, h)
 
     def pie(self, title, ds, expr, legend, description="", w=6, h=8, overrides=None, unit=None):

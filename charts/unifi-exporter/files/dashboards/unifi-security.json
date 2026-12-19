@@ -733,7 +733,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -749,6 +748,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -841,7 +844,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -857,6 +859,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -951,7 +957,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -967,6 +972,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -1302,7 +1311,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1318,6 +1326,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -1412,7 +1424,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1428,6 +1439,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -1520,7 +1535,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1536,6 +1550,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -1820,7 +1838,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1836,6 +1853,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -1928,7 +1949,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1944,6 +1964,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {

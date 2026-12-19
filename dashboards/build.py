@@ -364,6 +364,7 @@ def explorer():
 
 
 # ---- Dashboards from the UniFi API poller (metrics prefixed unifi_) ----
+BANDS = {"ng": "2.4 GHz", "na": "5 GHz", "6e": "6 GHz"}
 API_BASE = [datasource_variable("metrics", "Metrics", "prometheus")]
 UP_DOWN = [{"type": "value", "options": {"1": {"text": "Up", "color": "green", "index": 0}, "0": {"text": "Down", "color": "red", "index": 1}}}]
 YES_NO = [{"type": "value", "options": {"1": {"text": "Update", "color": "orange", "index": 0}, "0": {"text": "–", "color": "text", "index": 1}}}]
@@ -535,9 +536,10 @@ def wifi():
         description="Weakest signal first. Link rates are what the two ends negotiated, not what is being used.", h=12, sort="Signal", descending=False)
     d.row("Neighbours")
     d.top("Other access points by channel", PROM, "sum by (band, channel) (unifi_neighbor_access_points)", "{{band}} {{channel}}",
-          "Networks that are not yours but that your access points can hear, by band and channel. Compare with the channels your radios use above.", w=12, h=9, color="orange", heading="Access points")
+          "Networks that are not yours but that your access points can hear, by band and channel. Compare with the channels your radios use above.", w=12, h=9, color="orange", heading="Access points",
+          rename={"band": BANDS})
     d.top("Strongest neighbour by channel", PROM, "max by (band, channel) (unifi_neighbor_strongest_signal_dbm)", "{{band}} {{channel}}",
-          "The loudest other network on each channel, in dBm; closer to 0 is louder and interferes more.", unit="dBm", w=12, h=9, color="red", heading="Signal")
+          "The loudest other network on each channel, in dBm; closer to 0 is louder and interferes more.", unit="dBm", w=12, h=9, color="red", heading="Signal", scale=(-100, -30), rename={"band": BANDS})
     client_events(d)
     d.write(os.path.join(OUT, "unifi-wifi.json"))
 
