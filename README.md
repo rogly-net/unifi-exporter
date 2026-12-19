@@ -96,7 +96,7 @@ Logs say what happened; the console's API says what state things are in now. `py
 
 | Area | Metrics |
 |---|---|
-| Internet | `unifi_wan_*` per connection (named as in the console): link, speed, latency, availability, bytes, errors and rates; `unifi_internet_*` and `unifi_speedtest_*` from the gateway's probes and last speed test |
+| Internet | `unifi_wan_*` per connection (named as in the console): link, speed, latency, availability, bytes, errors and rates; `unifi_internet_*` and `unifi_speedtest_*` from the gateway's probes, and `unifi_speedtest_*` the last speed test on each connection (the gateway only remembers its latest, so the poller keeps the others) |
 | Devices | `unifi_device_*`: up, uptime, firmware update available, CPU, memory, load, temperatures, fan, PoE power and budget, clients, and an info series with model and firmware |
 | Switch ports | `unifi_port_*`: link, speed, bytes, packets, errors, drops, link flaps, PoE power, voltage and current |
 | Wi-Fi | `unifi_radio_*` (channel, width, power, airtime use, interference, retries, satisfaction, clients) and `unifi_ssid_*` per access point |

@@ -131,18 +131,10 @@ def health(response):
             out.add("unifi_subsystem_devices", "Devices of a subsystem, by state",
                     {"subsystem": name, "state": state}, item.get(f"num_{state}"))
         if name == "www":
-            ran = (num(item.get("speedtest_lastrun")) or 0) > 0  # a gateway that never ran one reports zeros, not "never"
             out.add("unifi_internet_latency_ms", "Latency to the internet as measured by the gateway", {},
                     item.get("latency"))
             out.add("unifi_internet_drops", "Internet probe drops reported by the gateway", {}, item.get("drops"))
             out.add("unifi_internet_uptime_seconds", "Internet connection uptime", {}, item.get("uptime"))
-            if ran:  # otherwise there is no result to report, and a zero would read as a time in 1970
-                out.add("unifi_speedtest_download_mbps", "Download speed of the last speed test", {},
-                        item.get("xput_down"))
-                out.add("unifi_speedtest_upload_mbps", "Upload speed of the last speed test", {}, item.get("xput_up"))
-                out.add("unifi_speedtest_ping_ms", "Ping time of the last speed test", {}, item.get("speedtest_ping"))
-                out.add("unifi_speedtest_last_run_timestamp_seconds", "When the last speed test ran", {},
-                        seconds(item.get("speedtest_lastrun")))
     return out
 
 
@@ -168,9 +160,17 @@ def traffic(out, prefix, what, labels, item, fields=COUNTERS):
         out.add(f"unifi_{prefix}_{suffix}", f"{doc} by a {what}", labels, item.get(field))
 
 
-def devices(response, networks):
-    """Per-device health, internet connections, switch ports, radios, Wi-Fi networks and LAN networks."""
+WAN_KEYS = (("wan1", "WAN"), ("wan2", "WAN2"), ("wan3", "WAN3"))  # the gateway's internet ports, and the network group of each
+
+
+def devices(response, networks, speedtests=None):
+    """Per-device health, internet connections, switch ports, radios, Wi-Fi networks and LAN networks.
+
+    The gateway only remembers its latest speed test, whichever connection it ran on. speedtests is a dict the caller
+    keeps between polls: the last result seen for each connection, so that a test on one connection does not hide the
+    others."""
     out = Samples()
+    speedtests = {} if speedtests is None else speedtests
     _, wans = network_names(networks)
     for device in data(response):
         name = device.get("name") or device.get("mac") or "unnamed"
@@ -255,7 +255,7 @@ def devices(response, networks):
             traffic(out, "ssid", "Wi-Fi network", labels, vap, COUNTERS[:2] + COUNTERS[4:5] + COUNTERS[5:6])
 
         if kind in ("udm", "ugw", "uxg"):
-            for key, group in (("wan1", "WAN"), ("wan2", "WAN2"), ("wan3", "WAN3")):
+            for key, group in WAN_KEYS:
                 wan = device.get(key)
                 if not isinstance(wan, dict):
                     continue
@@ -266,12 +266,26 @@ def devices(response, networks):
                 out.add("unifi_wan_availability_ratio", "Availability of the connection", labels,
                         None if num(wan.get("availability")) is None else num(wan["availability"]) / 100)
                 traffic(out, "wan", "internet connection", labels, wan)
+            test = device.get("speedtest-status")
+            if isinstance(test, dict) and (num(test.get("rundate")) or 0) > 0:  # zeros mean it never ran
+                port = test.get("interface_name") or str(test.get("source_interface") or "").replace("if!", "")
+                name_of = {(device.get(key) or {}).get("ifname"): wans.get(group, key) for key, group in WAN_KEYS}
+                speedtests[name_of.get(port) or port or "unknown"] = {
+                    "download": num(test.get("xput_download")),
+                    "upload": num(test.get("xput_upload")) or None,  # a failed upload reports 0, which is not a speed
+                    "ping": num(test.get("latency")), "when": seconds(test.get("rundate"))}
             for network in device.get("network_table") or []:
                 labels = {"network": network.get("name") or "unnamed", "vlan": network.get("vlan") or ""}
                 out.add("unifi_network_clients", "Clients on a network", labels, network.get("num_sta"))
                 out.add("unifi_network_dhcp_leases", "DHCP leases in use on a network", labels,
                         network.get("active_dhcp_lease_count"))
                 traffic(out, "network", "network", labels, network, COUNTERS[:4])
+    for wan, result in speedtests.items():
+        labels = {"wan": wan}
+        out.add("unifi_speedtest_download_mbps", "Download speed of the last speed test on a connection", labels, result["download"])
+        out.add("unifi_speedtest_upload_mbps", "Upload speed of the last speed test on a connection", labels, result["upload"])
+        out.add("unifi_speedtest_ping_ms", "Ping time of the last speed test on a connection", labels, result["ping"])
+        out.add("unifi_speedtest_last_run_timestamp_seconds", "When the last speed test ran on a connection", labels, result["when"])
     return out
 
 

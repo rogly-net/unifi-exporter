@@ -162,15 +162,12 @@ def test_health_and_speed_test(api):
         {"subsystem": "wan", "status": "ok", "num_adopted": 1},
         {"subsystem": "vpn", "status": "unknown"},
         {"subsystem": "wlan", "status": "error"},
-        {"subsystem": "www", "status": "ok", "latency": 7, "drops": 0, "uptime": 99, "xput_down": 940.5,
-         "xput_up": 880.2, "speedtest_ping": 4, "speedtest_lastrun": 1_700_000_000},
+        {"subsystem": "www", "status": "ok", "latency": 7, "drops": 0, "uptime": 99},
     ]}))
     assert value(registry, "unifi_subsystem_up", subsystem="wan") == 1
     assert value(registry, "unifi_subsystem_up", subsystem="wlan") == 0
     assert value(registry, "unifi_subsystem_up", subsystem="vpn") is None  # unknown is not a state to alert on
     assert value(registry, "unifi_internet_latency_ms") == 7
-    assert value(registry, "unifi_speedtest_download_mbps") == 940.5
-    assert value(registry, "unifi_speedtest_last_run_timestamp_seconds") == 1_700_000_000
 
 
 def test_wan_load_balancing_settings_are_reported_per_connection(api):
@@ -194,18 +191,49 @@ def test_wan_load_balancing_settings_are_reported_per_connection(api):
     assert "not-a-real-secret" not in generate_latest(registry).decode()
 
 
+def speed_tested_gateway(**test):
+    gw = gateway()
+    gw["wan1"]["ifname"], gw["wan2"]["ifname"] = "eth9", "eth8"
+    gw["wan3"] = {"up": True, "ifname": "gre1"}
+    gw["speedtest-status"] = {"rundate": 1_700_000_000, "interface_name": "eth9", "xput_download": 940.5,
+                              "xput_upload": 880.2, "latency": 4, "server": {"city": "Anywhere"}, **test}
+    return gw
+
+
+def test_speed_tests_are_kept_for_each_connection(api):
+    """The gateway only remembers its latest speed test, so the poller keeps the last one seen for each connection."""
+    _, unifi_api = api
+    kept = {}
+    networks = {"data": [{"name": "Fibre", "purpose": "wan", "wan_networkgroup": "WAN"},
+                         {"name": "Mobile", "purpose": "wan", "wan_networkgroup": "WAN3"}]}
+    first = unifi_api.devices({"data": [speed_tested_gateway()]}, networks, kept)
+    second = unifi_api.devices({"data": [speed_tested_gateway(interface_name="gre1", rundate=1_700_000_500, xput_download=44.0,
+                                                              xput_upload=0.0, latency=50)]}, networks, kept)
+    registry = CollectorRegistry()
+    collector = unifi_api.SnapshotCollector()
+    registry.register(collector)
+    collector.update("devices", second)
+    assert value(registry, "unifi_speedtest_download_mbps", wan="Fibre") == 940.5  # still there after the newer test elsewhere
+    assert value(registry, "unifi_speedtest_upload_mbps", wan="Fibre") == 880.2
+    assert value(registry, "unifi_speedtest_download_mbps", wan="Mobile") == 44.0
+    assert value(registry, "unifi_speedtest_upload_mbps", wan="Mobile") is None  # a failed upload reports 0, which is not a speed
+    assert value(registry, "unifi_speedtest_ping_ms", wan="Mobile") == 50
+    assert value(registry, "unifi_speedtest_last_run_timestamp_seconds", wan="Mobile") == 1_700_000_500
+    assert first is not second
+
+
 def test_a_gateway_that_never_ran_a_speed_test_reports_no_speed_test(api):
     """The API gives zeros for a speed test that never ran; as metrics they would read as a run in 1970 at 0 Mbps."""
     _, unifi_api = api
     registry = CollectorRegistry()
     collector = unifi_api.SnapshotCollector()
     registry.register(collector)
-    collector.update("health", unifi_api.health({"data": [
-        {"subsystem": "www", "status": "ok", "latency": 7, "speedtest_lastrun": 0, "speedtest_ping": 0,
-         "xput_down": 0.0, "xput_up": 0.0}]}))
-    assert value(registry, "unifi_internet_latency_ms") == 7  # the rest of the internet health is still reported
+    collector.update("devices", unifi_api.devices({"data": [speed_tested_gateway(rundate=0, xput_download=0.0, xput_upload=0.0, latency=0)]},
+                                                  NETWORKS))
+    assert value(registry, "unifi_wan_up", wan="Fibre") == 1  # the rest of the gateway is still reported
     for metric in ("download_mbps", "upload_mbps", "ping_ms", "last_run_timestamp_seconds"):
-        assert value(registry, f"unifi_speedtest_{metric}") is None
+        assert registry.get_sample_value(f"unifi_speedtest_{metric}", {"wan": "eth9"}) is None
+        assert registry.get_sample_value(f"unifi_speedtest_{metric}", {"wan": "Fibre"}) is None
 
 
 def test_traffic_statistics_use_application_names(api):
