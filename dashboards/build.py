@@ -214,6 +214,154 @@ def security():
     d.write(os.path.join(OUT, "unifi-security.json"))
 
 
+CEF = '{job="$job", type="cef"'  # an open selector, like FW
+CLIENT_EVENTS = 'event_name=~".*Client.*"'
+CHANGES = 'event_name=~"Config Modified|Config Removed|Admin Made Config Changes"'
+ACCESS = 'event_name=~"Admin Accessed.*|Network Accessed"'
+ERRORS = "error|critical|alert|emergency"
+LOKI_STEP = "$__auto"
+
+
+def clients():
+    d = Dashboard("unifi-clients", "UniFi / Clients & Wi-Fi", "Who is connecting, roaming and getting addresses, and how good the Wi-Fi signal is.",
+                  BASE + [textbox("client", "Client (name, address or MAC regex)")], refresh="5m", time="now-1h")
+    E = lambda name: 'sum(increase(unifi_exporter_cef_events_total{event_name=~"%s"}[$__range]))' % name
+    d.row("Activity")
+    d.stat("Wi-Fi connects", PROM, E("WiFi Client Connected|New WiFi Client Connected"), "short", w=4, h=5, color="green", big=True)
+    d.stat("Wi-Fi disconnects", PROM, E("WiFi Client Disconnected"), "short", w=4, h=5, color="orange", big=True)
+    d.stat("Roams", PROM, E("WiFi Client Roamed"), "short", description="A client moving from one access point to another.", w=4, h=5, color="purple", big=True)
+    d.stat("Wired connects", PROM, E("Wired Client Connected"), "short", w=4, h=5, color="blue", big=True)
+    d.stat("Wired disconnects", PROM, E("Wired Client Disconnected"), "short", w=4, h=5, color="yellow", big=True)
+    d.stat("DHCP leases", PROM, 'sum(increase(unifi_exporter_dhcp_messages_total{message="DHCPACK"}[$__range]))', "short",
+           description="Addresses granted or renewed.", w=4, h=5, color="text", big=True)
+    d.timeseries("Client events", PROM, [(f'sum by (event_name) (increase(unifi_exporter_cef_events_total{{{CLIENT_EVENTS}}}[{R}]))', "{{event_name}}")],
+                 "short", stack=True, bars=True, w=16)
+    d.timeseries("DHCP messages", PROM, [(f"sum by (message) (increase(unifi_exporter_dhcp_messages_total[{R}]))", "{{message}}")], "short",
+                 stack=True, bars=True, w=8, description="DHCPACK is a lease granted. Many DHCPDISCOVER or DHCPNAK mean clients are struggling to get an address.")
+    d.row("Wi-Fi")
+    JOINS = CEF + ', event_name=~"WiFi Client Connected|New WiFi Client Connected"} |~ "(?i)$client"'
+    ALLWIFI = CEF + ', event_name=~"WiFi Client.*"} |~ "(?i)$client"'
+    d.top("Connections by network", LOKI, f'sort_desc(topk(10, sum by (wifi_name) (count_over_time({JOINS}[$__range]))))', "{{wifi_name}}",
+          "Wi-Fi names, by how many connections they received.", w=6)
+    d.pie("Connections by band", LOKI, f'sum by (wifi_band) (count_over_time({JOINS}[$__range]))', "{{wifi_band}}", "2.4, 5 and 6 GHz.", w=6)
+    d.top("Connections by access point", LOKI,
+          f'sort_desc(topk(10, sum by (ap) (count_over_time({JOINS} | json ap="connected_to_device_name"[$__range]))))', "{{ap}}", w=6)
+    d.top("Connections by channel", LOKI, f'sort_desc(topk(10, sum by (wifi_band, wifi_channel) (count_over_time({JOINS}[$__range]))))',
+          "{{wifi_band}} {{wifi_channel}}", w=6)
+    d.timeseries("Signal strength at connect", LOKI,
+                 [(f'avg by (ap) (avg_over_time({JOINS} | json ap="connected_to_device_name", rssi="wifi_rssi" | unwrap rssi [{LOKI_STEP}]))', "{{ap}}")],
+                 "dBm", min_zero=False, w=12, description="Average signal of clients as they connected or roamed, per access point. Closer to 0 is stronger; weaker than -75 is poor.")
+    d.top("Who roams most", LOKI,
+          f'sort_desc(topk(10, sum by (who) (count_over_time({CEF}, event_name="WiFi Client Roamed"}} |~ "(?i)$client"'
+          ' | label_format who="{{ default .client_ip (default .client_hostname .client_alias) }}"[$__range]))))', "{{who}}",
+          "Clients that move between access points the most. A client that keeps roaming may sit between two of them.", w=6)
+    d.top("Who connects most", LOKI,
+          f'sort_desc(topk(10, sum by (who) (count_over_time({JOINS}'
+          ' | label_format who="{{ default .client_ip (default .client_hostname .client_alias) }}"[$__range]))))', "{{who}}",
+          "Clients with the most connections. A high number can mean a client that keeps dropping off.", w=6)
+    d.row("Addresses")
+    d.top("Most active DHCP clients", LOKI,
+          'sort_desc(topk(10, sum by (client_hostname) (count_over_time({job="$job", dhcp_message="DHCPACK"} |~ "(?i)$client"[$__range]))))',
+          "{{client_hostname}}", "Clients that renewed their lease most often.", w=8)
+    d.logs("Recent DHCP", '{job="$job", dhcp_message=~"DHCP.*"} |~ "(?i)$client" | line_format "{{.dhcp_message}} {{.client_ip}} {{.client_hostname}}"',
+           "Leases and requests from the gateway.", w=16, h=8)
+    d.row("Client log")
+    d.logs("Client events", CEF + f', {CLIENT_EVENTS}}} |~ "(?i)$client"' + ' | json message="message" | line_format "{{.event_name}}: {{.message}}"',
+           "Connections, disconnections and roams. The box above filters them.", h=12)
+    d.write(os.path.join(OUT, "unifi-clients.json"))
+
+
+def devices():
+    d = Dashboard("unifi-devices", "UniFi / Devices", "How the gateway, switches and access points are doing, from their own logs and UniFi events.",
+                  BASE + [label_variable("hostname", "Device"), label_variable("level", "Level")], refresh="5m", time="now-1h")
+    D = '{job="$job", type="generic", hostname=~"$hostname", level=~"$level"}'
+    DERR = '{job="$job", type="generic", hostname=~"$hostname", level=~"%s"}' % ERRORS
+    DWARN = '{job="$job", type="generic", hostname=~"$hostname", level="warning"}'
+    d.row("Health")
+    d.stat("Device logs", LOKI, f"sum(count_over_time({D}[$__range]))", "short", w=4, h=5, color="blue", big=True)
+    d.stat("Errors", LOKI, f"sum(count_over_time({DERR}[$__range]))", "short", thresholds(("green", None), ("orange", 1), ("red", 50)), w=4, h=5, big=True,
+           description="Error, critical, alert or emergency logs.")
+    d.stat("Warnings", LOKI, f"sum(count_over_time({DWARN}[$__range]))", "short", w=4, h=5, color="orange", big=True)
+    d.stat("Devices reporting", LOKI, f"count(sum by (hostname) (count_over_time({D}[$__range])))", "short", w=4, h=5, color="green", big=True,
+           description="Devices that sent a log in the selected range.")
+    d.stat("Internet outages", PROM, 'sum(increase(unifi_exporter_cef_events_total{event_name=~"Internet Down|Temporary Internet Disconnection|Multiple Internet Disconnections"}[$__range]))',
+           "short", GOOD, "Internet down or disconnection events from UniFi.", w=4, h=5, big=True)
+    d.stat("Channel changes", PROM, 'sum(increase(unifi_exporter_cef_events_total{event_name="AP Channel Change"}[$__range]))', "short",
+           description="Access points moving to another channel.", w=4, h=5, color="purple", big=True)
+    d.timeseries("Logs per second by device", LOKI, [(f"sum by (hostname) (rate({D}[{LOKI_STEP}]))", "{{hostname}}")], "ops", stack=True, bars=True)
+    d.timeseries("Errors and warnings by service", LOKI,
+                 [(f'sum by (service_name) (count_over_time({{job="$job", type="generic", hostname=~"$hostname", level=~"warning|{ERRORS}"}}[{LOKI_STEP}]))', "{{service_name}}")],
+                 "short", stack=True, bars=True)
+    d.row("Who and what")
+    d.top("Noisiest services", LOKI, f"sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({D}[$__range]))))", "{{hostname}} {{service_name}}",
+          "Which service on which device logs the most.", w=8)
+    d.top("Most errors", LOKI, f"sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({DERR}[$__range]))))", "{{hostname}} {{service_name}}",
+          "Where the errors come from.", w=8, color=DENY)
+    d.top("Most warnings", LOKI, f"sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({DWARN}[$__range]))))", "{{hostname}} {{service_name}}",
+          w=8, color=WARN)
+    d.row("UniFi device and internet events")
+    d.timeseries("Events by name", PROM,
+                 [(f'sum by (event_name) (increase(unifi_exporter_cef_events_total{{category=~"Internet and WAN|UniFi Devices|Software Updates"}}[{R}]))', "{{event_name}}")],
+                 "short", stack=True, bars=True, w=10, description="Internet drops, access point changes and updates reported by UniFi.")
+    d.logs("Recent device and internet events", CEF + ', category=~"Internet and WAN|UniFi Devices|Software Updates"} | json message="message" | line_format "{{.event_name}}: {{.message}}"',
+           "What UniFi said happened.", w=14, h=8)
+    d.row("Device log")
+    d.logs("Errors and warnings", f'{{job="$job", type="generic", hostname=~"$hostname", level=~"warning|{ERRORS}"}}'
+           ' | json message="message" | line_format "{{.hostname}} {{.service_name}}: {{.message}}"',
+           "Warning or worse from the devices selected above.", h=14)
+    d.write(os.path.join(OUT, "unifi-devices.json"))
+
+
+def audit():
+    d = Dashboard("unifi-audit", "UniFi / Audit", "Who changed the UniFi configuration and who signed in.", BASE, refresh="5m", time="now-1h")
+    E = lambda name: 'sum(increase(unifi_exporter_cef_events_total{event_name=~"%s"}[$__range]))' % name
+    d.row("Summary")
+    d.stat("Config changes", PROM, E("Config Modified|Admin Made Config Changes"), "short", w=6, h=5, color="orange", big=True)
+    d.stat("Config removals", PROM, E("Config Removed"), "short", w=6, h=5, color="red", big=True)
+    d.stat("Sign-ins", PROM, E("Admin Accessed.*|Network Accessed"), "short", description="Sign-ins to UniFi OS or UniFi Network.", w=6, h=5, color="blue", big=True)
+    d.stat("Updates", PROM, 'sum(increase(unifi_exporter_cef_events_total{category="Software Updates"}[$__range]))', "short", w=6, h=5, color="purple", big=True,
+           description="Device, network and application updates.")
+    d.timeseries("Audit events", PROM, [(f'sum by (event_name) (increase(unifi_exporter_cef_events_total{{category="Audit"}}[{R}]))', "{{event_name}}")],
+                 "short", stack=True, bars=True, w=24, h=7)
+    d.row("Who and what")
+    d.top("Changes by admin", LOKI, f'sort_desc(topk(10, sum by (admin) (count_over_time({CEF}, {CHANGES}}}[$__range]))))', "{{admin}}", w=6, color=WARN)
+    d.top("Changes by setting area", LOKI, f'sort_desc(topk(10, sum by (section) (count_over_time({CEF}, {CHANGES}}} | json section="settings_section"[$__range]))))',
+          "{{section}}", "Which part of UniFi was changed.", w=6, color=WARN)
+    d.top("Sign-ins by admin", LOKI, f'sort_desc(topk(10, sum by (admin) (count_over_time({CEF}, {ACCESS}}}[$__range]))))', "{{admin}}", w=6)
+    d.top("Sign-ins by method", LOKI, f'sort_desc(topk(10, sum by (access_method) (count_over_time({CEF}, {ACCESS}}}[$__range]))))', "{{access_method}}",
+          "The web, the app or the console's IP.", w=6)
+    d.row("Log")
+    d.logs("Configuration changes", CEF + f', {CHANGES}}}' + ' | json section="settings_section", entry="settings_entry", changes="settings_changes"'
+           ' | line_format "{{.admin}}: {{.section}} / {{.entry}} {{.changes}}"',
+           "Each change with the setting and what it was changed to.", w=14, h=12)
+    d.logs("Sign-ins", CEF + f', {ACCESS}}}' + ' | line_format "{{.admin}} via {{.access_method}} from {{.source_ip}}"', "Who signed in, how, and from where.", w=10, h=12)
+    d.write(os.path.join(OUT, "unifi-audit.json"))
+
+
+def explorer():
+    types = ["cef", "generic", "portforward", "syslog", "flow"]
+    kind = {"type": "custom", "name": "type", "label": "Type", "query": ",".join(types), "multi": True, "includeAll": True, "allValue": ".*",
+            "current": {"text": ["cef", "generic"], "value": ["cef", "generic"]}, "options": [],
+            "description": "flow and portforward are the firewall logs, which are most of the volume; selecting them over a long range is heavy for Loki."}
+    d = Dashboard("unifi-logs", "UniFi / Log explorer", "Search every log the exporter sends. Flow and port forward logs are left out by default because there are so many.",
+                  BASE + [kind, label_variable("hostname", "Device"), label_variable("service_name", "Service"), label_variable("level", "Level"),
+                          textbox("search", "Search text (regex)")], refresh="5m", time="now-1h")
+    S = '{job="$job", type=~"$type", hostname=~"$hostname", service_name=~"$service_name", level=~"$level"} |~ "(?i)$search"'
+    d.row("Volume")
+    d.stat("Logs", LOKI, f"sum(count_over_time({S}[$__range]))", "short", w=6, h=5, color="blue", big=True)
+    d.stat("Errors and worse", LOKI, f'sum(count_over_time({S} | level=~"{ERRORS}"[$__range]))', "short", thresholds(("green", None), ("orange", 1), ("red", 100)),
+           w=6, h=5, big=True)
+    d.top("Busiest devices", LOKI, f"sort_desc(topk(8, sum by (hostname) (count_over_time({S}[$__range]))))", "{{hostname}}", w=6, h=5)
+    d.top("Busiest services", LOKI, f"sort_desc(topk(8, sum by (service_name) (count_over_time({S}[$__range]))))", "{{service_name}}", w=6, h=5)
+    d.timeseries("Logs by type", LOKI, [(f"sum by (type) (count_over_time({S}[{LOKI_STEP}]))", "{{type}}")], "short", stack=True, bars=True)
+    d.timeseries("Logs by level", LOKI, [(f"sum by (level) (count_over_time({S}[{LOKI_STEP}]))", "{{level}}")], "short", stack=True, bars=True,
+                 overrides=colors({"error": "red", "critical": "dark-red", "alert": "dark-red", "emergency": "dark-red", "warning": "orange", "notice": "blue",
+                                   "informational": "green", "debug": "purple"}))
+    d.row("Logs")
+    d.logs("Logs", S, "Newest first. Click a line to see its fields; the filters at the top narrow it down.", h=22)
+    d.write(os.path.join(OUT, "unifi-logs.json"))
+
+
 if __name__ == "__main__":
-    for build in (pipeline, command_center, traffic, security):
+    for build in (pipeline, command_center, traffic, security, clients, devices, audit, explorer):
         build()
