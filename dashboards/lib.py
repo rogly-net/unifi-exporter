@@ -38,7 +38,7 @@ def target(ds, expr, legend="", ref="A", instant=False, table=False, max_lines=1
 
 
 class Dashboard:
-    def __init__(self, uid, title, description, variables=(), refresh="1m", time="now-6h"):
+    def __init__(self, uid, title, description, variables=(), refresh="1m", time="now-1h"):
         self.doc = {
             "uid": uid, "title": title, "description": description, "tags": ["unifi"],
             "editable": True, "graphTooltip": 1, "refresh": refresh, "schemaVersion": 41, "version": 1,
