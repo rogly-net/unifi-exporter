@@ -5,6 +5,9 @@
 {{- if not .Values.poller.existingSecret }}
 {{- fail "poller.existingSecret is required when the poller is enabled: a Secret holding the UniFi API key" }}
 {{- end }}
+{{- if and (gt (int .Values.poller.replicas) 1) (not .Values.poller.leaderElection) }}
+{{- fail "poller.replicas above 1 needs poller.leaderElection, or every series would be reported twice" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,10 +19,18 @@ metadata:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  # One copy only: two would poll the console twice and report every series twice.
-  replicas: 1
+  # With leader election every replica polls but only the leader reports, so extra replicas are standbys.
+  # Without it there must be one, or every series would be reported twice.
+  replicas: {{ .Values.poller.replicas }}
   strategy:
+    {{- if .Values.poller.leaderElection }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    {{- else }}
     type: Recreate
+    {{- end }}
   selector:
     matchLabels:
       {{- include "unifi-exporter.pollerSelectorLabels" . | nindent 6 }}
@@ -36,7 +47,11 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if .Values.poller.leaderElection }}
+      serviceAccountName: {{ include "unifi-exporter.fullname" . }}-poller
+      {{- else }}
       automountServiceAccountToken: false
+      {{- end }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
@@ -91,13 +106,31 @@ spec:
               value: {{ .Values.poller.logLevel | quote }}
             - name: TZ
               value: {{ .Values.config.timezone | quote }}
+            {{- if .Values.poller.leaderElection }}
+            - name: LEASE_NAME
+              value: {{ include "unifi-exporter.fullname" . }}-poller
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            {{- end }}
       {{- with .Values.poller.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.poller.affinity }}
+      {{- if .Values.poller.affinity }}
       affinity:
-        {{- toYaml . | nindent 8 }}
+        {{- toYaml .Values.poller.affinity | nindent 8 }}
+      {{- else if gt (int .Values.poller.replicas) 1 }}
+      affinity:
+        podAntiAffinity: # spread the replicas over nodes, but still run them if there is only one
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "unifi-exporter.pollerSelectorLabels" . | nindent 20 }}
       {{- end }}
       {{- with .Values.poller.tolerations }}
       tolerations:
