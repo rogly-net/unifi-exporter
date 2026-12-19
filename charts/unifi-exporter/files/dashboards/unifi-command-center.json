@@ -110,7 +110,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "min((timestamp(unifi_exporter_last_message_timestamp_seconds) - unifi_exporter_last_message_timestamp_seconds) and (unifi_exporter_last_message_timestamp_seconds > 0))",
+          "expr": "min(unifi_exporter_last_message_age_seconds)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,

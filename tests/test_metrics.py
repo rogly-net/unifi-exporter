@@ -30,6 +30,7 @@ def test_counts_what_was_received_and_sent(exporter, loki):  # noqa: F811
     assert value("unifi_exporter_loki_records_total", result="sent") == before["sent"] + 1
     assert value("unifi_exporter_loki_retries_total") == before["retries"] + 1
     assert value("unifi_exporter_last_message_timestamp_seconds") > 0
+    assert 0 <= value("unifi_exporter_last_message_age_seconds") < 10  # worked out at the moment of the scrape
 
 
 def test_rejected_records_are_counted(exporter, loki):  # noqa: F811
