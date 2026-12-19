@@ -119,7 +119,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -182,7 +182,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -253,7 +253,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -316,7 +316,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -379,7 +379,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -442,7 +442,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "locale",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -649,7 +649,7 @@
       "id": 10
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "By country",
       "description": "",
       "datasource": {
@@ -663,47 +663,90 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (source_country) (count_over_time({job=\"$job\", service_name=\"firewall\", direction=\"inbound\", action=\"deny\"}[$__range]))))",
-          "legendFormat": "{{source_country}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "source_country": "Country",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "source_country": 0,
+              "Value #A": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 0,
@@ -714,7 +757,7 @@
       "id": 11
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "By network owner",
       "description": "",
       "datasource": {
@@ -728,47 +771,90 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (source_organization) (count_over_time({job=\"$job\", service_name=\"firewall\", direction=\"inbound\", action=\"deny\"}[$__range]))))",
-          "legendFormat": "{{source_organization}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "source_organization": "Network owner",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "source_organization": 0,
+              "Value #A": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 8,
@@ -779,7 +865,7 @@
       "id": 12
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "By service attempted",
       "description": "",
       "datasource": {
@@ -793,47 +879,92 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (destination_service, destination_port) (count_over_time({job=\"$job\", service_name=\"firewall\", direction=\"inbound\", action=\"deny\"}[$__range]))))",
-          "legendFormat": "{{destination_service}} {{destination_port}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "destination_service": "Service",
+              "destination_port": "Port",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "destination_service": 0,
+              "destination_port": 1,
+              "Value #A": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "orange",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 16,
@@ -878,13 +1009,13 @@
               "source_ip": "Address",
               "source_country": "Country",
               "source_organization": "Network owner",
-              "Value": "Blocked flows"
+              "Value #A": "Blocked flows"
             },
             "indexByName": {
               "source_ip": 0,
               "source_country": 1,
               "source_organization": 2,
-              "Value": 3
+              "Value #A": 3
             }
           }
         },
@@ -1050,7 +1181,7 @@
       "id": 16
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "Port forward hits by country",
       "description": "",
       "datasource": {
@@ -1064,47 +1195,90 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (source_country) (count_over_time({job=\"$job\", service_name=\"firewall\", type=\"portforward\", portforward_type=\"DNAT\"}[$__range]))))",
-          "legendFormat": "{{source_country}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "source_country": "Country",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "source_country": 0,
+              "Value #A": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "Where the traffic that reaches your port forwards comes from.",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "orange",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 0,
@@ -1115,7 +1289,7 @@
       "id": 17
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "Port forward hits by rule",
       "description": "",
       "datasource": {
@@ -1129,48 +1303,92 @@
             "uid": "${metrics}"
           },
           "expr": "sort_desc(sum by (rule) (increase(unifi_exporter_port_forwards_total{type=\"DNAT\"}[$__range])))",
-          "legendFormat": "{{rule}}",
+          "legendFormat": "",
           "refId": "A",
           "instant": true,
-          "range": false
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "rule": "Rule",
+              "Value": "Count"
+            },
+            "indexByName": {
+              "rule": 0,
+              "Value": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "orange",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 8,
@@ -1181,7 +1399,7 @@
       "id": 18
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "Port forward hits by network owner",
       "description": "",
       "datasource": {
@@ -1195,47 +1413,90 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (source_organization) (count_over_time({job=\"$job\", service_name=\"firewall\", type=\"portforward\", portforward_type=\"DNAT\"}[$__range]))))",
-          "legendFormat": "{{source_organization}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "source_organization": "Network owner",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "source_organization": 0,
+              "Value #A": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "orange",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 16,
@@ -1333,7 +1594,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{job=\"$job\", type=\"cef\", event_name=~\"Threat Detected.*\"}",
+          "expr": "{job=\"$job\", type=\"cef\", event_name=~\"Threat Detected.*\"} | line_format \"{{.ips_signature}} | {{.source_ip}} to {{.destination_ip}} port {{.destination_port}}\"",
           "legendFormat": "",
           "refId": "A",
           "queryType": "range",
@@ -1432,7 +1693,7 @@
       "id": 24
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "Most blocked domains",
       "description": "",
       "datasource": {
@@ -1446,47 +1707,90 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (dns_domain) (count_over_time({job=\"$job\", dns_event_type!=\"\"}[$__range]))))",
-          "legendFormat": "{{dns_domain}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "dns_domain": "Domain",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "dns_domain": 0,
+              "Value #A": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "orange",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 8,
@@ -1497,7 +1801,7 @@
       "id": 25
     },
     {
-      "type": "bargauge",
+      "type": "table",
       "title": "Clients hitting the filter",
       "description": "",
       "datasource": {
@@ -1511,47 +1815,90 @@
             "uid": "${datasource}"
           },
           "expr": "sort_desc(topk(10, sum by (client_ip) (count_over_time({job=\"$job\", dns_event_type!=\"\"}[$__range]))))",
-          "legendFormat": "{{client_ip}}",
+          "legendFormat": "",
           "refId": "A",
           "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "client_ip": "Client",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "client_ip": 0,
+              "Value #A": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
           "noValue": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "minVizHeight": 16,
-        "sizing": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
       },
       "gridPos": {
         "x": 16,
