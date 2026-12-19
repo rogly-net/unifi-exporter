@@ -13,10 +13,14 @@ Environment:
     DPI_PERIOD        Window of the traffic statistics: HOUR, DAY, WEEK or MONTH (default DAY)
     METRICS_PORT      Where the metrics are served (default 9091)
     LOG_LEVEL         Python log level (default INFO)
+    LEASE_NAME        Name of a Kubernetes Lease. With it, several replicas can run and only the one holding the
+                      lease reports; needs POD_NAME and permission to get, create and update leases
+    LEASE_SECONDS     How long a lease lasts without being renewed (default 15)
 """
 import logging
 import os
 import signal
+import socket
 import sys
 import threading
 import time
@@ -25,6 +29,7 @@ import requests
 import urllib3
 from prometheus_client import CollectorRegistry, Counter, Gauge, start_http_server
 
+from src import lease as leases
 from src import unifi_api
 
 log = logging.getLogger("poller")
@@ -40,7 +45,7 @@ def truthy(value, default=True):
 
 class Poller:
     def __init__(self, url, key, site="default", verify=True, per_client=True, period="DAY", interval=30,
-                 registry=None, session=None):
+                 registry=None, session=None, leader=None):
         self.url = url.rstrip("/")
         self.site = site
         self.verify = verify
@@ -49,8 +54,10 @@ class Poller:
         self.session = session or requests.Session()
         self.session.headers["X-API-KEY"] = key  # the key goes nowhere else: not logged, not in a metric
         self.registry = registry or CollectorRegistry()
-        self.collector = unifi_api.SnapshotCollector()
+        self.collector = unifi_api.SnapshotCollector(leader)
         self.registry.register(self.collector)
+        Gauge("unifi_poller_leader", "1 on the replica that reports the metrics, 0 on a standby",
+              registry=self.registry).set_function(lambda: 1 if leader is None or leader.is_set() else 0)
         self.up = Gauge("unifi_api_up", "1 when the last poll of a source worked", ["source"], registry=self.registry)
         self.last_success = Gauge("unifi_api_last_success_timestamp_seconds", "When a source was last polled well",
                                   ["source"], registry=self.registry)
@@ -160,15 +167,29 @@ def main():
     if verify is False:
         urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
         log.info("TLS certificate checks are off for %s", url)
+    lease = None
+    if os.getenv("LEASE_NAME"):  # several replicas: only the one holding the lease reports
+        with open(f"{leases.SERVICE_ACCOUNT}/namespace") as handle:
+            namespace = handle.read().strip()
+        session = requests.Session()
+        session.verify = f"{leases.SERVICE_ACCOUNT}/ca.crt"
+        lease = leases.Lease(os.environ["LEASE_NAME"], os.getenv("POD_NAME") or socket.gethostname(), namespace,
+                             session, token_file=f"{leases.SERVICE_ACCOUNT}/token",
+                             duration=int(os.getenv("LEASE_SECONDS", "15")))
     poller = Poller(url, key, os.getenv("UNIFI_SITE", "default"), verify, truthy(os.getenv("CLIENT_METRICS")),
-                    os.getenv("DPI_PERIOD", "DAY").upper(), float(os.getenv("POLL_INTERVAL", "30")))
+                    os.getenv("DPI_PERIOD", "DAY").upper(), float(os.getenv("POLL_INTERVAL", "30")),
+                    leader=lease.leader if lease else None)
     port = int(os.getenv("METRICS_PORT", "9091"))
     start_http_server(port, registry=poller.registry)
     log.info("serving metrics on :%s, polling %s every %ss", port, url, os.getenv("POLL_INTERVAL", "30"))
     stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
+    if lease:
+        threading.Thread(target=lease.run, args=(stop,), daemon=True).start()
     poller.run(stop)
+    if lease:
+        lease.release()  # also done by the lease thread; whichever gets there first
 
 
 if __name__ == "__main__":

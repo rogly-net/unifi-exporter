@@ -121,7 +121,9 @@ The traffic statistics come from an endpoint the console uses itself rather than
 
 The API responses also hold secrets such as Wi-Fi passphrases and device keys. The poller reads only the fields it names, and the key is never logged or exposed as a metric. The key needs read access only; the poller makes no changes to the console.
 
-With the Helm chart, set `poller.enabled=true`, `poller.url` and `poller.existingSecret` (a Secret with the key under `UNIFI_API_KEY`, or the name in `poller.secretKey`). It runs as one replica.
+With the Helm chart, set `poller.enabled=true`, `poller.url` and `poller.existingSecret` (a Secret with the key under `UNIFI_API_KEY`, or the name in `poller.secretKey`).
+
+**High availability.** The chart runs two replicas (`poller.replicas`). Both poll the console, but they take turns holding a Kubernetes Lease and only the holder serves the `unifi_*` series, so nothing is reported twice and dashboards need no de-duplication. The other replica is a warm standby and takes over within one lease period (15 seconds by default); a replica that is shut down gives the lease up at once, so rolling updates leave no gap. `unifi_poller_leader` says which replica reports, and `unifi_api_up` is reported by both. A leader that cannot reach the Kubernetes API for 10 seconds stops reporting before another replica can start. The chart adds a Role that can only get, create and update leases, a PodDisruptionBudget, and a preference for different nodes. Set `poller.leaderElection=false` and `poller.replicas=1` to run without any of this.
 
 ## Helm (Kubernetes)
 1. Deploy UniFi-Exporter from the OCI registry

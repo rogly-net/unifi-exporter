@@ -130,10 +130,14 @@ metrics:
     labels: {}
 
 # Polls the UniFi Network API (devices, ports, Wi-Fi radios, clients, the internet connections and the console's traffic
-# statistics) and serves it as Prometheus metrics. A separate single-replica Deployment from the same image. It needs
-# an API key made in the console under Integrations, kept in a Secret.
+# statistics) and serves it as Prometheus metrics. A separate Deployment from the same image. It needs an API key made
+# in the console under Integrations, kept in a Secret.
 poller:
   enabled: false
+  replicas: 2 # Every replica polls; only the one holding the lease reports, the others stand by
+  leaderElection: true # Needed for more than one replica. Uses one Lease and a Role that can only touch leases.
+  podDisruptionBudget:
+    enabled: true
   url: "" # The console, for example https://192.0.2.1
   existingSecret: "" # Name of a Secret holding the API key
   secretKey: UNIFI_API_KEY # The key inside that Secret
