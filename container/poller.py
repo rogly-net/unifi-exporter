@@ -45,7 +45,8 @@ def truthy(value, default=True):
 
 class Poller:
     def __init__(self, url, key, site="default", verify=True, per_client=True, period="DAY", interval=30,
-                 registry=None, session=None, leader=None):
+                 registry=None, session=None, leader=None, replica=None):
+        self.replica = replica or socket.gethostname()  # tells the replicas' own status metrics apart
         self.url = url.rstrip("/")
         self.site = site
         self.verify = verify
@@ -56,14 +57,17 @@ class Poller:
         self.registry = registry or CollectorRegistry()
         self.collector = unifi_api.SnapshotCollector(leader)
         self.registry.register(self.collector)
-        Gauge("unifi_poller_leader", "1 on the replica that reports the metrics, 0 on a standby",
-              registry=self.registry).set_function(lambda: 1 if leader is None or leader.is_set() else 0)
-        self.up = Gauge("unifi_api_up", "1 when the last poll of a source worked", ["source"], registry=self.registry)
+        # The pod label is dropped from scraped series (see the chart's PodMonitor) so that the reporting replica's series
+        # look the same whichever pod it is; these status metrics carry the replica themselves so they stay apart.
+        Gauge("unifi_poller_leader", "1 on the replica that reports the metrics, 0 on a standby", ["replica"],
+              registry=self.registry).labels(self.replica).set_function(lambda: 1 if leader is None or leader.is_set() else 0)
+        self.up = Gauge("unifi_api_up", "1 when the last poll of a source worked", ["source", "replica"],
+                        registry=self.registry)
         self.last_success = Gauge("unifi_api_last_success_timestamp_seconds", "When a source was last polled well",
-                                  ["source"], registry=self.registry)
-        self.duration = Gauge("unifi_api_poll_duration_seconds", "How long the last poll of a source took", ["source"],
-                              registry=self.registry)
-        self.errors = Counter("unifi_api_poll_errors", "Polls that failed, by source", ["source"],
+                                  ["source", "replica"], registry=self.registry)
+        self.duration = Gauge("unifi_api_poll_duration_seconds", "How long the last poll of a source took",
+                              ["source", "replica"], registry=self.registry)
+        self.errors = Counter("unifi_api_poll_errors", "Polls that failed, by source", ["source", "replica"],
                               registry=self.registry)
         self.networks = {}
         self.device_names = {}
@@ -133,14 +137,14 @@ class Poller:
         try:
             samples = self.sources[name][1]()
         except Exception as error:  # noqa: BLE001 - one source failing must not stop the others
-            self.errors.labels(name).inc()
-            self.up.labels(name).set(0)
+            self.errors.labels(name, self.replica).inc()
+            self.up.labels(name, self.replica).set(0)
             log.warning("poll of %s failed: %s: %s", name, type(error).__name__, error)
             return False
         self.collector.update(name, samples)
-        self.up.labels(name).set(1)
-        self.last_success.labels(name).set(time.time())
-        self.duration.labels(name).set(time.monotonic() - started)
+        self.up.labels(name, self.replica).set(1)
+        self.last_success.labels(name, self.replica).set(time.time())
+        self.duration.labels(name, self.replica).set(time.monotonic() - started)
         return True
 
     def poll_all(self):
@@ -178,7 +182,7 @@ def main():
                              duration=int(os.getenv("LEASE_SECONDS", "15")))
     poller = Poller(url, key, os.getenv("UNIFI_SITE", "default"), verify, truthy(os.getenv("CLIENT_METRICS")),
                     os.getenv("DPI_PERIOD", "DAY").upper(), float(os.getenv("POLL_INTERVAL", "30")),
-                    leader=lease.leader if lease else None)
+                    leader=lease.leader if lease else None, replica=os.getenv("POD_NAME"))
     port = int(os.getenv("METRICS_PORT", "9091"))
     start_http_server(port, registry=poller.registry)
     log.info("serving metrics on :%s, polling %s every %ss", port, url, os.getenv("POLL_INTERVAL", "30"))

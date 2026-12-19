@@ -123,7 +123,7 @@ The API responses also hold secrets such as Wi-Fi passphrases and device keys. T
 
 With the Helm chart, set `poller.enabled=true`, `poller.url` and `poller.existingSecret` (a Secret with the key under `UNIFI_API_KEY`, or the name in `poller.secretKey`).
 
-**High availability.** The chart runs two replicas (`poller.replicas`). Both poll the console, but they take turns holding a Kubernetes Lease and only the holder serves the `unifi_*` series, so nothing is reported twice and dashboards need no de-duplication. The other replica is a warm standby and takes over within one lease period (15 seconds by default); a replica that is shut down gives the lease up at once, so rolling updates leave no gap. `unifi_poller_leader` says which replica reports, and `unifi_api_up` is reported by both. A leader that cannot reach the Kubernetes API for 10 seconds stops reporting before another replica can start. The chart adds a Role that can only get, create and update leases, a PodDisruptionBudget, and a preference for different nodes. Set `poller.leaderElection=false` and `poller.replicas=1` to run without any of this.
+**High availability.** The chart runs two replicas (`poller.replicas`). Both poll the console, but they take turns holding a Kubernetes Lease and only the holder serves the `unifi_*` series, so nothing is reported twice and dashboards need no de-duplication. The other replica is a warm standby and takes over within one lease period (15 seconds by default); a replica that is shut down gives the lease up at once, so rolling updates leave no gap. `unifi_poller_leader` says which replica reports, and `unifi_api_up` is reported by both. These status metrics carry a `replica` label; the chart's PodMonitor drops the `pod` and `instance` labels from everything else, so the reporting replica's series look the same whichever pod it is and a failover or rollout continues them instead of leaving the old pod's series beside the new one's for about five minutes. A leader that cannot reach the Kubernetes API for 10 seconds stops reporting before another replica can start. The chart adds a Role that can only get, create and update leases, a PodDisruptionBudget, and a preference for different nodes. Set `poller.leaderElection=false` and `poller.replicas=1` to run without any of this.
 
 ## Helm (Kubernetes)
 1. Deploy UniFi-Exporter from the OCI registry
@@ -239,6 +239,12 @@ The chart installs these dashboards when `dashboards.enabled` is true. Set `dash
 | **UniFi / Devices** | Device log volume, errors and warnings by device and service; internet outages, channel changes and updates; an error and warning log |
 | **UniFi / Audit** | Configuration changes and sign-ins: by admin, setting area and method, with the change log |
 | **UniFi / Log explorer** | Every log with filters for type, device, service, level and a search box; flow and port forward logs are left out by default |
+| **UniFi / Internet** | The internet connections, from the API poller: link, speed, latency, availability, errors, download and upload per connection, and the speed tests |
+| **UniFi / Infrastructure** | Devices from the API poller: status, firmware updates, CPU, memory, temperature, PoE use against the budget, busiest ports, ports with errors or link flaps, and per-network clients, leases and traffic |
+| **UniFi / Wi-Fi quality** | Radios and clients from the API poller: airtime, interference, retries and channels per radio; every Wi-Fi client's signal and experience, weakest first; neighbouring networks by channel |
+| **UniFi / Applications** | Traffic by application and category, flows by country, what the firewall blocked and by which policy, and the busiest clients, from the console's traffic statistics |
+
+The last four need the [API poller](#unifi-api-poller) and only use the Prometheus datasource.
 
 "Traffic" counts logged firewall flows, not bandwidth: the firewall logs connections that rules chose to log, not every packet.
 

@@ -34,4 +34,10 @@ spec:
   podMetricsEndpoints:
     - port: metrics
       interval: {{ .Values.metrics.podMonitor.interval }}
+      # Only one replica reports at a time. Without the pod and instance labels its series look the same whichever pod
+      # that is, so a failover or a rollout continues them; otherwise the old pod's series would linger for about five
+      # minutes beside the new one's and everything would be counted twice. (The scrape's own `up` keeps its labels.)
+      metricRelabelings:
+        - action: labeldrop
+          regex: pod|instance
 {{- end }}
