@@ -41,6 +41,7 @@ A Python based Docker container that parses and enriches Syslog messages recieve
 | GEOIP_ACCOUNT_ID  | MaxMind Account ID    | String                                                           | None             | ⚠️       |
 | GEOIP_LICENSE_KEY | MaxMind License Key   | String                                                           | None             | ⚠️       |
 | METRICS_PORT      | Port for Prometheus metrics at `/metrics`, `0` to turn them off | Number | 9090 | ❌ |
+| ZONE_NAMES        | Display names for firewall zone codes (the logs only carry `LAN`, `WAN`, `CUSTOM1`...) | `CODE=Name,CODE=Name` | None | ❌ |
 | TZ                | Timezone              | TZ Database Time Zone                                            | UTC              | ❌       |
 | LOG_LEVEL         | Loging Level          | debug, informational, warning, error, critical                   | informational    | ❌       |
 | LOKI_URL          | Loki Endpoint URL     | http(s)://domain.tld:port                                        | http://loki:3100 | ❌       |
