@@ -101,6 +101,10 @@ spec:
               value: {{ .Values.config.logLevel | quote }}
             - name: TZ
               value: {{ .Values.config.timezone | quote }}
+            {{- if .Values.config.dropSyslogLoop }}
+            - name: DROP_SYSLOG_LOOP
+              value: "true"
+            {{- end }}
             {{- with .Values.config.zoneNames }}
             - name: ZONE_NAMES
               value: {{ . | quote }}

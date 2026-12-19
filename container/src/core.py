@@ -533,6 +533,9 @@ class LokiExporter:
 
         Returns (cached_ip, True); the parsers still pass cached_ip through.
         """
+        if self.is_syslog_loop(labels, record):
+            metrics.IGNORED.labels("syslog_loop").inc()
+            return cached_ip, True
         if timestamp:
             record["source_timestamp"] = timestamp
         labels["job"] = "unifi-exporter"
@@ -541,6 +544,22 @@ class LokiExporter:
         LokiExporter.pending.append((dict(labels), str(received), json.dumps(record), metadata))
         metrics.record(labels)
         return cached_ip, True
+
+    @staticmethod
+    def is_syslog_loop(labels: dict, record: dict) -> bool:
+        """
+        True for the firewall's own log of the gateway sending syslog to this exporter.
+
+        Only when DROP_SYSLOG_LOOP is on. The gateway's firewall logs that connection, which produces more
+        logs about itself, and it cannot be switched off with a UniFi policy because the gateway cannot be a source zone.
+        """
+        if os.getenv("DROP_SYSLOG_LOOP", "").lower() not in ("1", "true", "yes", "on"):
+            return False
+        if labels.get("type") != "flow" or str(record.get("destination_port", "")) != os.getenv("PORT", "5514"):
+            return False
+        from src.syslog import zone_names  # imported here because syslog imports this module
+
+        return labels.get("source_zone") in ("LOCAL", zone_names().get("LOCAL"))
 
     def flush(self) -> tuple:
         """

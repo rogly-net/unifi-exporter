@@ -14,6 +14,9 @@ config:
   # Display names for firewall zones. The firewall logs only the zone code (LAN, WAN, LOCAL, GUEST, CUSTOM1...).
   # Format: "CODE=Name,CODE=Name". Zones without an entry keep their code.
   zoneNames: ""
+  # Skip the firewall's log of the gateway sending syslog to this exporter. The firewall logs that connection,
+  # which produces more logs about itself (often half of all flow logs). UniFi has no policy that can stop it.
+  dropSyslogLoop: false
   loki:
     url: "http://loki:3100"
   geoip:

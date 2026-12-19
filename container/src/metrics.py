@@ -8,6 +8,7 @@ TYPES = ("firewall", "syslog", "cef", "unknown")
 
 MESSAGES = Counter("unifi_exporter_messages", "Messages handled, by type and parse result", ["type", "result"])
 DROPPED = Counter("unifi_exporter_dropped_messages", "Messages discarded because the queue was full")
+IGNORED = Counter("unifi_exporter_ignored_messages", "Messages parsed but deliberately not sent, by reason", ["reason"])
 RECORDS = Counter("unifi_exporter_loki_records", "Records pushed to Loki, by result", ["result"])
 RETRIES = Counter("unifi_exporter_loki_retries", "Pushes to Loki that were tried again")
 PUSH_SECONDS = Histogram("unifi_exporter_loki_push_duration_seconds", "Time taken by one push request to Loki")

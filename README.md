@@ -41,6 +41,7 @@ A Python based Docker container that parses and enriches Syslog messages recieve
 | GEOIP_ACCOUNT_ID  | MaxMind Account ID    | String                                                           | None             | ⚠️       |
 | GEOIP_LICENSE_KEY | MaxMind License Key   | String                                                           | None             | ⚠️       |
 | METRICS_PORT      | Port for Prometheus metrics at `/metrics`, `0` to turn them off | Number | 9090 | ❌ |
+| DROP_SYSLOG_LOOP  | Skip flow logs of the gateway sending syslog to this exporter (source zone `LOCAL`, destination port = `PORT`) | `true` | off | ❌ |
 | ZONE_NAMES        | Display names for firewall zone codes (the logs only carry `LAN`, `WAN`, `CUSTOM1`...) | `CODE=Name,CODE=Name` | None | ❌ |
 | TZ                | Timezone              | TZ Database Time Zone                                            | UTC              | ❌       |
 | LOG_LEVEL         | Loging Level          | debug, informational, warning, error, critical                   | informational    | ❌       |
