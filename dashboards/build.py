@@ -61,7 +61,7 @@ def pipeline():
 
 def command_center():
     d = Dashboard("unifi-command-center", "UniFi / Command center",
-                  "What needs attention right now: pipeline status, traffic, security events and recent problems.", BASE)
+                  "What needs attention right now: pipeline status, traffic, security events and recent problems.", BASE, refresh="5m", time="now-1h")
     F = lambda extra="": 'unifi_exporter_flows_total{type="flow"%s}' % extra
     E = lambda extra: "unifi_exporter_cef_events_total{%s}" % extra
     d.row("Now")
@@ -116,7 +116,7 @@ def traffic():
                           metric_variable("destination_zone", "To zone", 'label_values(unifi_exporter_flows_total{type="flow"}, destination_zone)'),
                           metric_variable("protocol", "Protocol", 'label_values(unifi_exporter_flows_total{type="flow"}, protocol)'),
                           textbox("source_ip", "Source IP (regex)"), textbox("destination_ip", "Destination IP (regex)"),
-                          textbox("destination_port", "Destination port (regex)")])
+                          textbox("destination_port", "Destination port (regex)")], refresh="5m", time="now-1h")
     S = 'type="flow", direction=~"$direction", action=~"$action", source_zone=~"$source_zone", destination_zone=~"$destination_zone", protocol=~"$protocol"'
     F = lambda extra="": "unifi_exporter_flows_total{%s%s}" % (S, extra)
     LS = ('direction=~"$direction", action=~"$action", source_zone=~"$source_zone", destination_zone=~"$destination_zone", '
@@ -163,7 +163,7 @@ def traffic():
 
 
 def security():
-    d = Dashboard("unifi-security", "UniFi / Security", "What is hitting the network, and what the firewall, intrusion prevention and DNS filter did about it.", BASE)
+    d = Dashboard("unifi-security", "UniFi / Security", "What is hitting the network, and what the firewall, intrusion prevention and DNS filter did about it.", BASE, refresh="5m", time="now-1h")
     F = lambda extra: "unifi_exporter_flows_total{type=\"flow\"%s}" % extra
     INB = ', direction="inbound", action="deny"'
     fw = lambda extra: FW + ", " + extra + "}"
