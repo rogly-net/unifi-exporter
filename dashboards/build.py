@@ -194,7 +194,7 @@ def traffic():
 
 
 def security():
-    d = Dashboard("unifi-security", "UniFi / Security", "What is hitting the network, and what the firewall, intrusion prevention and DNS filter did about it.", BASE, refresh="5m", time="now-1h")
+    d = Dashboard("unifi-security", "UniFi / Security", "What is hitting the network and what the firewall, intrusion prevention and DNS filter did about it, and who changed the configuration or signed in.", BASE, refresh="5m", time="now-1h")
     F = lambda extra: "unifi_exporter_flows_total{type=\"flow\"%s}" % extra
     INB = ', direction="inbound", action="deny"'
     fw = lambda extra: FW + ", " + extra + "}"
@@ -238,6 +238,7 @@ def security():
     d.timeseries("Blocks by category", PROM, [(f"sum by (category) (increase(unifi_exporter_dns_filter_events_total[{R}]))", "{{category}}")], "short", stack=True, w=8)
     d.top("Most blocked domains", LOKI, 'sort_desc(topk(10, sum by (dns_domain) (count_over_time({job="$job", dns_event_type!=""}[$__range]))))', "{{dns_domain}}", w=8, color=WARN)
     d.top("Clients hitting the filter", LOKI, 'sort_desc(topk(10, sum by (client_ip) (count_over_time({job="$job", dns_event_type!=""}[$__range]))))', "{{client_ip}}", w=8)
+    audit_panels(d)
     d.write(os.path.join(OUT, "unifi-security.json"))
 
 
@@ -253,13 +254,11 @@ def client_events(d):
     """The log-based client activity, added to the Wi-Fi Quality dashboard below the API panels. Needs the $client variable."""
     E = lambda name: 'sum(increase(unifi_exporter_cef_events_total{event_name=~"%s"}[$__range]))' % name
     d.row("Client activity from the logs")
-    d.stat("Wi-Fi connects", PROM, E("WiFi Client Connected|New WiFi Client Connected"), "short", w=4, h=5, color="green", big=True)
-    d.stat("Wi-Fi disconnects", PROM, E("WiFi Client Disconnected"), "short", w=4, h=5, color="orange", big=True)
-    d.stat("Roams", PROM, E("WiFi Client Roamed"), "short", description="A client moving from one access point to another.", w=4, h=5, color="purple", big=True)
-    d.stat("Wired connects", PROM, E("Wired Client Connected"), "short", w=4, h=5, color="blue", big=True)
-    d.stat("Wired disconnects", PROM, E("Wired Client Disconnected"), "short", w=4, h=5, color="yellow", big=True)
+    d.stat("Wi-Fi connects", PROM, E("WiFi Client Connected|New WiFi Client Connected"), "short", w=6, h=5, color="green", big=True)
+    d.stat("Wi-Fi disconnects", PROM, E("WiFi Client Disconnected"), "short", w=6, h=5, color="orange", big=True)
+    d.stat("Roams", PROM, E("WiFi Client Roamed"), "short", description="A client moving from one access point to another.", w=6, h=5, color="purple", big=True)
     d.stat("DHCP leases", PROM, 'sum(increase(unifi_exporter_dhcp_messages_total{message="DHCPACK"}[$__range]))', "short",
-           description="Addresses granted or renewed.", w=4, h=5, color="text", big=True)
+           description="Addresses granted or renewed.", w=6, h=5, color="text", big=True)
     d.timeseries("Client events", PROM, [(f'sum by (event_name) (increase(unifi_exporter_cef_events_total{{{CLIENT_EVENTS}}}[{R}]))', "{{event_name}}")],
                  "short", stack=True, bars=True, w=16)
     d.timeseries("DHCP messages", PROM, [(f"sum by (message) (increase(unifi_exporter_dhcp_messages_total[{R}]))", "{{message}}")], "short",
@@ -329,36 +328,38 @@ def device_logs(d):
                  "short", stack=True, bars=True, w=24, description="Internet drops, access point changes and updates reported by UniFi.")
     d.logs("Recent device and internet events", CEF + ', category=~"Internet and WAN|UniFi Devices|Software Updates"} | json message="message" | line_format "{{.event_name}}: {{.message}}"',
            "What UniFi said happened.", h=8)
+    d.row("Wired clients from the logs")
+    wired = lambda name: 'sum(increase(unifi_exporter_cef_events_total{event_name=~"%s"}[$__range]))' % name
+    d.stat("Wired connects", PROM, wired("Wired Client Connected"), "short", w=6, h=5, color="blue", big=True)
+    d.stat("Wired disconnects", PROM, wired("Wired Client Disconnected"), "short", w=6, h=5, color="yellow", big=True)
+    d.timeseries("Wired client events", PROM, [(f'sum by (event_name) (increase(unifi_exporter_cef_events_total{{event_name=~"Wired Client.*"}}[{R}]))', "{{event_name}}")],
+                 "short", stack=True, bars=True, w=12, h=5, description="Wired clients connecting and disconnecting.")
     d.row("Errors and warnings log")
     d.logs("Errors and warnings", f'{{job="$job", type="generic", hostname=~"$hostname", level=~"warning|{ERRORS}"}}'
            ' | json message="message" | line_format "{{.hostname}} {{.service_name}}: {{.message}}"',
            "Warning or worse from the devices selected above.", h=14)
 
 
-def audit():
-    d = Dashboard("unifi-audit", "UniFi / Audit", "Who changed the UniFi configuration and who signed in.", BASE, refresh="5m", time="now-1h")
+def audit_panels(d):
+    """Who changed the configuration and who signed in, added to the Security dashboard below the firewall, intrusion prevention and DNS panels."""
     E = lambda name: 'sum(increase(unifi_exporter_cef_events_total{event_name=~"%s"}[$__range]))' % name
-    d.row("Summary")
-    d.stat("Config changes", PROM, E("Config Modified|Admin Made Config Changes"), "short", w=6, h=5, color="orange", big=True)
-    d.stat("Config removals", PROM, E("Config Removed"), "short", w=6, h=5, color="red", big=True)
-    d.stat("Sign-ins", PROM, E("Admin Accessed.*|Network Accessed"), "short", description="Sign-ins to UniFi OS or UniFi Network.", w=6, h=5, color="blue", big=True)
-    d.stat("Updates", PROM, 'sum(increase(unifi_exporter_cef_events_total{category="Software Updates"}[$__range]))', "short", w=6, h=5, color="purple", big=True,
+    d.row("Configuration changes and sign-ins")  # the totals of both are in the summary at the top
+    d.stat("Config removals", PROM, E("Config Removed"), "short", w=3, h=7, color="red", big=True)
+    d.stat("Updates", PROM, 'sum(increase(unifi_exporter_cef_events_total{category="Software Updates"}[$__range]))', "short", w=3, h=7, color="purple", big=True,
            description="Device, network and application updates.")
     d.timeseries("Audit events", PROM, [(f'sum by (event_name) (increase(unifi_exporter_cef_events_total{{category="Audit"}}[{R}]))', "{{event_name}}")],
-                 "short", stack=True, bars=True, w=24, h=7)
-    d.row("Who and what")
+                 "short", stack=True, bars=True, w=18, h=7)
+    d.row("Who changed what, and who signed in")
     d.top("Changes by admin", LOKI, f'sort_desc(topk(10, sum by (admin) (count_over_time({CEF}, {CHANGES}}}[$__range]))))', "{{admin}}", w=6, color=WARN)
     d.top("Changes by setting area", LOKI, f'sort_desc(topk(10, sum by (section) (count_over_time({CEF}, {CHANGES}}} | json section="settings_section"[$__range]))))',
           "{{section}}", "Which part of UniFi was changed.", w=6, color=WARN)
     d.top("Sign-ins by admin", LOKI, f'sort_desc(topk(10, sum by (admin) (count_over_time({CEF}, {ACCESS}}}[$__range]))))', "{{admin}}", w=6)
     d.top("Sign-ins by method", LOKI, f'sort_desc(topk(10, sum by (access_method) (count_over_time({CEF}, {ACCESS}}}[$__range]))))', "{{access_method}}",
           "The web, the app or the console's IP.", w=6)
-    d.row("Log")
     d.logs("Configuration changes", CEF + f', {CHANGES}}}' + ' | json section="settings_section", entry="settings_entry", changes="settings_changes"'
            ' | line_format "{{.admin}}: {{.section}} / {{.entry}} {{.changes}}"',
            "Each change with the setting and what it was changed to.", h=12)
     d.logs("Sign-ins", CEF + f', {ACCESS}}}' + ' | line_format "{{.admin}} via {{.access_method}} from {{.source_ip}}"', "Who signed in, how, and from where.", h=12)
-    d.write(os.path.join(OUT, "unifi-audit.json"))
 
 
 def explorer():
@@ -645,5 +646,5 @@ def applications():
 
 
 if __name__ == "__main__":
-    for build in (pipeline, command_center, traffic, security, audit, explorer, internet, infrastructure, wifi, applications):
+    for build in (pipeline, command_center, traffic, security, explorer, internet, infrastructure, wifi, applications):
         build()

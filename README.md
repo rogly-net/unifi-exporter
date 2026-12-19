@@ -235,11 +235,10 @@ The chart installs these dashboards when `dashboards.enabled` is true. Set `dash
 | **UniFi / Pipeline** | The exporter's health: throughput, parse failures, drops, delivery delay, queue depth, database age, CPU and memory |
 | **UniFi / Command Center** | What needs attention now: pipeline status, flows, blocked inbound, threats, config changes, client events, recent warnings |
 | **UniFi / Traffic** | Flows by direction, action, protocol and zone pair; top destinations, internal addresses and ports; port forwards; a filterable flow log |
-| **UniFi / Security** | Blocked inbound flows by country, network owner and service; repeat offenders; a map; threats; DNS filter blocks |
-| **UniFi / Audit** | Configuration changes and sign-ins: by admin, setting area and method, with the change log |
+| **UniFi / Security** | Blocked inbound flows by country, network owner and service; repeat offenders; a map; threats; DNS filter blocks. Below: configuration changes and sign-ins by admin, setting area and method, with the change log |
 | **UniFi / Log Explorer** | Every log with filters for type, device, service, level and a search box; flow and port forward logs are left out by default |
 | **UniFi / Internet** | The internet connections, from the API poller: link, speed, latency, availability, errors, download and upload per connection, and the speed tests |
-| **UniFi / Infrastructure** | The gateway, switches and access points. From the API poller: status, firmware updates, CPU, memory, temperature, PoE use against the budget, busiest ports, ports with errors or link flaps, and per-network clients, leases and traffic. From the logs, below: log volume, errors and warnings by device and service, internet outages, channel changes and updates |
+| **UniFi / Infrastructure** | The gateway, switches and access points. From the API poller: status, firmware updates, CPU, memory, temperature, PoE use against the budget, busiest ports, ports with errors or link flaps, and per-network clients, leases and traffic. From the logs, below: log volume, errors and warnings by device and service, internet outages, channel changes, updates and wired clients connecting and disconnecting |
 | **UniFi / Wi-Fi Quality** | From the API poller: airtime, interference, retries and channels per radio; every Wi-Fi client's signal and experience, weakest first; neighbouring networks by channel. From the logs, below: connects, disconnects and roams, connections by network, band, access point and channel, signal at connect, who roams or connects most, and DHCP |
 | **UniFi / Applications** | Traffic by application and category, flows by country, what the firewall blocked and by which policy, and the busiest clients, from the console's traffic statistics |
 
