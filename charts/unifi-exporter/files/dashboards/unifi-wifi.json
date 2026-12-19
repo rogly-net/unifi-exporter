@@ -109,10 +109,10 @@
         "type": "textbox",
         "name": "client",
         "label": "Client in the logs (name, address or MAC regex)",
-        "query": ".*",
+        "query": "",
         "current": {
-          "text": ".*",
-          "value": ".*"
+          "text": "",
+          "value": ""
         },
         "options": []
       }
@@ -1780,7 +1780,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1796,6 +1795,10 @@
               "options": "Access points"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -1813,6 +1816,33 @@
               {
                 "id": "min",
                 "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Band"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ng": {
+                        "text": "2.4 GHz"
+                      },
+                      "na": {
+                        "text": "5 GHz"
+                      },
+                      "6e": {
+                        "text": "6 GHz"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -1892,7 +1922,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "dBm",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1909,6 +1938,10 @@
             },
             "properties": [
               {
+                "id": "unit",
+                "value": "dBm"
+              },
+              {
                 "id": "custom.cellOptions",
                 "value": {
                   "type": "gauge",
@@ -1924,7 +1957,38 @@
               },
               {
                 "id": "min",
-                "value": 0
+                "value": -100
+              },
+              {
+                "id": "max",
+                "value": -30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Band"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ng": {
+                        "text": "2.4 GHz"
+                      },
+                      "na": {
+                        "text": "5 GHz"
+                      },
+                      "6e": {
+                        "text": "6 GHz"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -2562,7 +2626,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -2578,6 +2641,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -2729,7 +2796,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -2745,6 +2811,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -2839,7 +2909,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -2855,6 +2924,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -3011,7 +3084,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -3027,6 +3099,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -3119,7 +3195,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -3135,6 +3210,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -3240,7 +3319,6 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -3256,6 +3334,10 @@
               "options": "Count"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
               {
                 "id": "custom.cellOptions",
                 "value": {
@@ -3316,8 +3398,8 @@
       ],
       "options": {
         "showTime": true,
-        "wrapLogMessage": true,
-        "prettifyLogMessage": true,
+        "wrapLogMessage": false,
+        "prettifyLogMessage": false,
         "enableLogDetails": true,
         "sortOrder": "Descending",
         "dedupStrategy": "none",
@@ -3367,8 +3449,8 @@
       ],
       "options": {
         "showTime": true,
-        "wrapLogMessage": true,
-        "prettifyLogMessage": true,
+        "wrapLogMessage": false,
+        "prettifyLogMessage": false,
         "enableLogDetails": true,
         "sortOrder": "Descending",
         "dedupStrategy": "none",

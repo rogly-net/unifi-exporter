@@ -88,7 +88,12 @@ def command_center():
                  description="Counts of logged firewall flows, not bandwidth.")
     d.timeseries("Allowed and denied", PROM, [(f"sum by (action) (rate({F()}[{R}]))", "{{action}}")], "ops",
                  overrides=colors({"deny": DENY, "permit": PERMIT}))
-    d.timeseries("UniFi events by category", PROM, [(f"sum by (category) (rate(unifi_exporter_cef_events_total[{R}]))", "{{category}}")], "ops", stack=True)
+    d.timeseries("UniFi events by category", PROM, [(f'sum by (category) (rate(unifi_exporter_cef_events_total{{category!=""}}[{R}]))', "{{category}}")], "ops", stack=True)
+    cl = lambda name: f'sum(increase({E("event_name=~\"%s\"" % name)}[{R}]))'
+    d.timeseries("Clients connecting, leaving and roaming", PROM,
+                 [(cl(".*Client Connected"), "connected"), (cl(".*Client Disconnected"), "disconnected"), (cl(".*Roam.*"), "roamed")], "short",
+                 description="Wi-Fi client events in each interval.",
+                 overrides=colors({"connected": PERMIT, "disconnected": WARN, "roamed": "purple"}))
     d.row("Attention")
     fw = lambda extra: FW + ", " + extra + "}"
     d.top("Blocked inbound by source", LOKI,
@@ -341,7 +346,7 @@ def explorer():
             "description": "flow and portforward are the firewall logs, which are most of the volume; selecting them over a long range is heavy for Loki."}
     d = Dashboard("unifi-logs", "UniFi / Log Explorer", "Search every log the exporter sends. Flow and port forward logs are left out by default because there are so many.",
                   BASE + [kind, label_variable("hostname", "Device"), label_variable("service_name", "Service"), label_variable("level", "Level"),
-                          textbox("search", "Search text (regex)")], refresh="5m", time="now-1h")
+                          textbox("search", "Search text (regex)", "")], refresh="5m", time="now-1h")
     S = '{job="$job", type=~"$type", hostname=~"$hostname", service_name=~"$service_name", level=~"$level"} |~ "(?i)$search"'
     d.row("Volume")
     d.stat("Logs", LOKI, f"sum(count_over_time({S}[$__range]))", "short", w=6, h=5, color="blue", big=True)
@@ -359,6 +364,7 @@ def explorer():
 
 
 # ---- Dashboards from the UniFi API poller (metrics prefixed unifi_) ----
+BANDS = {"ng": "2.4 GHz", "na": "5 GHz", "6e": "6 GHz"}
 API_BASE = [datasource_variable("metrics", "Metrics", "prometheus")]
 UP_DOWN = [{"type": "value", "options": {"1": {"text": "Up", "color": "green", "index": 0}, "0": {"text": "Down", "color": "red", "index": 1}}}]
 YES_NO = [{"type": "value", "options": {"1": {"text": "Update", "color": "orange", "index": 0}, "0": {"text": "–", "color": "text", "index": 1}}}]
@@ -482,7 +488,7 @@ def wifi():
     d = Dashboard("unifi-wifi", "UniFi / Wi-Fi Quality",
                   "How the Wi-Fi is doing. Airtime, interference, retries, client signal and neighbours from the UniFi API come first; below are who connects, roams and gets addresses, from the logs.",
                   BASE + [metric_variable("ap", "Access point", "label_values(unifi_radio_channel, device)"),
-                          textbox("client", "Client in the logs (name, address or MAC regex)")], refresh="1m", time="now-1h")
+                          textbox("client", "Client in the logs (name, address or MAC regex)", "")], refresh="1m", time="now-1h")
     A = 'device=~"$ap"'
     d.row("Right now")
     d.stat("Wi-Fi clients", PROM, 'sum(unifi_clients{connection="wireless"})', "short", w=4, h=5, color="blue", big=True, spark=True)
@@ -530,9 +536,10 @@ def wifi():
         description="Weakest signal first. Link rates are what the two ends negotiated, not what is being used.", h=12, sort="Signal", descending=False)
     d.row("Neighbours")
     d.top("Other access points by channel", PROM, "sum by (band, channel) (unifi_neighbor_access_points)", "{{band}} {{channel}}",
-          "Networks that are not yours but that your access points can hear, by band and channel. Compare with the channels your radios use above.", w=12, h=9, color="orange", heading="Access points")
+          "Networks that are not yours but that your access points can hear, by band and channel. Compare with the channels your radios use above.", w=12, h=9, color="orange", heading="Access points",
+          rename={"band": BANDS})
     d.top("Strongest neighbour by channel", PROM, "max by (band, channel) (unifi_neighbor_strongest_signal_dbm)", "{{band}} {{channel}}",
-          "The loudest other network on each channel, in dBm; closer to 0 is louder and interferes more.", unit="dBm", w=12, h=9, color="red", heading="Signal")
+          "The loudest other network on each channel, in dBm; closer to 0 is louder and interferes more.", unit="dBm", w=12, h=9, color="red", heading="Signal", scale=(-100, -30), rename={"band": BANDS})
     client_events(d)
     d.write(os.path.join(OUT, "unifi-wifi.json"))
 
