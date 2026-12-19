@@ -223,7 +223,7 @@ LOKI_STEP = "$__auto"
 
 
 def clients():
-    d = Dashboard("unifi-clients", "UniFi / Clients & Wi-Fi", "Who is connecting, roaming and getting addresses, and how good the Wi-Fi signal is.",
+    d = Dashboard("unifi-clients-wifi", "UniFi / Clients & Wi-Fi", "Who is connecting, roaming and getting addresses, and how good the Wi-Fi signal is.",
                   BASE + [textbox("client", "Client (name, address or MAC regex)")], refresh="5m", time="now-1h")
     E = lambda name: 'sum(increase(unifi_exporter_cef_events_total{event_name=~"%s"}[$__range]))' % name
     d.row("Activity")
@@ -268,7 +268,7 @@ def clients():
     d.row("Client log")
     d.logs("Client events", CEF + f', {CLIENT_EVENTS}}} |~ "(?i)$client"' + ' | json message="message" | line_format "{{.event_name}}: {{.message}}"',
            "Connections, disconnections and roams. The box above filters them.", h=12)
-    d.write(os.path.join(OUT, "unifi-clients.json"))
+    d.write(os.path.join(OUT, "unifi-clients-wifi.json"))
 
 
 def devices():
