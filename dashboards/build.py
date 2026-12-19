@@ -48,6 +48,17 @@ def pipeline():
     d.timeseries("Queue depth", PROM, [(f"sum by (pod) (unifi_exporter_queue_messages{{{P}}})", "{{pod}}")], "short",
                  description="Logs waiting to be sent. The queue holds 20,000 before it drops.")
     d.timeseries("Loki retries per second", PROM, [(f"sum(rate(unifi_exporter_loki_retries_total{{{P}}}[{R}]))", "retries")], "ops")
+    d.row("API poller")
+    d.stat("API poller", PROM, "min(unifi_api_up)", "short", description="Whether every part of the UniFi API poller reached the console on its last try.",
+           w=4, mappings=[{"type": "value", "options": {"1": {"text": "OK", "color": "green", "index": 0}, "0": {"text": "Failing", "color": "red", "index": 1}}}], color_mode="background", big=True)
+    d.stat("Leader replicas", PROM, "sum(unifi_poller_leader)", "short", thresholds(("red", None), ("green", 1), ("red", 2)),
+           "Poller replicas reporting data. It should be one; zero means no data is being reported, two should only last a moment during a handover.", w=4, big=True)
+    d.stat("Last API success", PROM, "max(time() - max by (source) (unifi_api_last_success_timestamp_seconds))", "s", thresholds(("green", None), ("orange", 120), ("red", 600)),
+           "Age of the oldest successful poll of any part of the API. The slowest parts are polled every few minutes, so a few minutes is normal.", w=4, big=True, decimals=0)
+    d.stat("API errors", PROM, "sum(increase(unifi_api_poll_errors_total[$__range]))", "short", GOOD, "Polls of the UniFi API that failed, over the selected time range.", w=4, big=True)
+    d.timeseries("API poll time", PROM, [("max by (source) (unifi_api_poll_duration_seconds)", "{{source}}")], "s", w=8, description="How long each part of the API took on its last poll.")
+    d.timeseries("API poll errors", PROM, [(f"sum by (source) (increase(unifi_api_poll_errors_total[{R}]))", "{{source}}")], "short", w=24,
+                 description="Failed polls by part of the API.")
     d.row("Databases and resources")
     age = lambda metric: f"time() - min({metric}{{{P}}} > 0)"
     stale = thresholds(("green", None), ("orange", 14 * 86400), ("red", 30 * 86400))
@@ -83,6 +94,17 @@ def command_center():
     d.stat("DHCP leases", PROM, 'sum(increase(unifi_exporter_dhcp_messages_total{message="DHCPACK"}[$__range]))', "short",
            description="Leases granted or renewed.", w=4)
     d.stat("Parse failures", PROM, 'sum(increase(unifi_exporter_messages_total{result="failed"}[$__range]))', "short", GOOD, w=4)
+    d.row("Network health")
+    d.stat("Site health", PROM, "min(unifi_subsystem_up)", "short", description="The console's own health check of the gateway, switches and Wi-Fi. See UniFi / Infrastructure.",
+           w=4, h=4, mappings=[{"type": "value", "options": {"1": {"text": "OK", "color": "green", "index": 0}, "0": {"text": "Problem", "color": "red", "index": 1}}}], color_mode="background", big=True)
+    d.stat("Devices down", PROM, "count(unifi_device_up == 0) or vector(0)", "short", GOOD, "Devices the console cannot reach.", w=4, h=4, big=True)
+    d.stat("Connections down", PROM, "count(unifi_wan_up == 0) or vector(0)", "short", thresholds(("green", None), ("orange", 1)),
+           "Internet connections without a link. See UniFi / Internet.", w=4, h=4, big=True)
+    d.stat("Updates available", PROM, "sum(unifi_device_upgradable)", "short", thresholds(("green", None), ("orange", 1)), "Devices with a firmware update waiting.", w=4, h=4, big=True)
+    d.stat("Internet latency", PROM, "max(unifi_internet_latency_ms)", "ms", thresholds(("green", None), ("orange", 50), ("red", 150)), "Latency to the internet as measured by the gateway.",
+           w=4, h=4, big=True, spark=True, decimals=0)
+    d.stat("Wi-Fi experience", PROM, "avg(unifi_client_satisfaction_ratio)", "percentunit", RATIO_LOW_IS_BAD, "Average of UniFi's experience score of the Wi-Fi clients. See UniFi / Wi-Fi Quality.",
+           w=4, h=4, big=True, decimals=0)
     d.row("Activity")
     d.timeseries("Flows per second by direction", PROM, [(f"sum by (direction) (rate({F()}[{R}]))", "{{direction}}")], "ops", stack=True,
                  description="Counts of logged firewall flows, not bandwidth.")
@@ -489,6 +511,10 @@ def infrastructure():
     d.timeseries("Temperatures", PROM, [(f"max by (device, sensor) (unifi_device_temperature_celsius{{{V}}})", "{{device}} {{sensor}}")], "celsius", w=8, min_zero=False)
     d.timeseries("Clients per device", PROM, [(by("unifi_device_clients"), "{{device}}")], "short", stack=True, w=12, description="Clients connected to each switch or access point.")
     d.timeseries("Load average", PROM, [(f'max by (device) (unifi_device_load{{{V}, minutes="1"}})', "{{device}}")], "short", w=12, description="The one-minute load average.")
+    d.timeseries("Fan speed", PROM, [(f"max by (device) (unifi_device_fan_level{{{V}}})", "{{device}}")], "percent", w=12,
+                 description="Fan level of the devices that have a fan. A device that overheats is flagged by the console.")
+    d.timeseries("Device experience", PROM, [(f"max by (device) (unifi_device_satisfaction_ratio{{{V}}})", "{{device}}")], "percentunit", w=12,
+                 description="UniFi's own score for how well each device is doing.")
     d.row("PoE")
     d.gauges("PoE use of the budget", PROM, f"max by (device) (unifi_device_poe_power_watts{{{V}}} / on (device) unifi_device_poe_budget_watts)", "{{device}}",
              description="Power given out by each switch as a share of what it can supply.", w=8)
@@ -503,6 +529,8 @@ def infrastructure():
           w=8, h=10, color="red", heading="Packets")
     d.top("Links that went down", PROM, f"topk(10, sum by (device, name) (increase(unifi_port_link_down_count_total{{{V}}}[$__range])) > 0)", "{{device}} {{name}}",
           "Ports whose link dropped during the selected time range; a port that keeps doing this has a bad cable or device.", w=8, h=10, color="orange", heading="Times")
+    d.top("Links below 1 Gbps", PROM, f"bottomk(15, max by (device, name) (unifi_port_speed_mbps{{{V}}} > 0 < 1000))", "{{device}} {{name}}",
+          "Ports that linked up slower than a gigabit, often a bad cable or an old device.", unit="si:Mbps", w=24, h=7, heading="Speed", color="orange", scale=(0, 1000))
     d.row("Networks")
     d.top("Clients per network", PROM, "max by (network) (unifi_network_clients)", "{{network}}", w=6, heading="Clients")
     d.timeseries("DHCP leases", PROM, [("max by (network) (unifi_network_dhcp_leases)", "{{network}}")], "short", w=9, description="Addresses handed out on each network.")
@@ -550,6 +578,14 @@ def wifi():
     d.timeseries("Clients per Wi-Fi network", PROM, [(f"sum by (ssid) (unifi_ssid_clients{{{A}}})", "{{ssid}}")], "short", stack=True, w=8)
     d.timeseries("Signal by access point", PROM, [("avg by (ap) (unifi_client_signal_dbm)", "{{ap}}")], "dBm", w=8, min_zero=False,
                  description="Average signal of the clients on each access point.")
+    S = 'device=~"$ap"'
+    ssid = lambda metric: f"rate(unifi_ssid_{metric}_bytes_total{{{S}}}[{R}])"
+    d.timeseries("Traffic per Wi-Fi network", PROM, [(f"sum by (ssid) ({ssid('receive')} + {ssid('transmit')}) * 8", "{{ssid}}")], "si:bps", stack=True, w=8,
+                 description="Traffic of each Wi-Fi network across the selected access points.")
+    d.timeseries("Experience per Wi-Fi network", PROM, [(f"avg by (ssid) (unifi_ssid_satisfaction_ratio{{{S}}} >= 0)", "{{ssid}}")], "percentunit", w=8,
+                 description="UniFi's score for each Wi-Fi network. A network with nobody on it has no score.")
+    d.timeseries("Wi-Fi errors", PROM, [(f"sum by (ssid) (rate(unifi_ssid_receive_errors_total{{{S}}}[{R}]) + rate(unifi_ssid_transmit_errors_total{{{S}}}[{R}]))", "{{ssid}}")], "pps", w=8,
+                 description="Packets with errors on each Wi-Fi network.")
     d.row("Clients")
     by = lambda metric: f"max by (mac) ({metric})"
     d.joined("Wi-Fi clients", PROM, [
@@ -590,6 +626,13 @@ def applications():
     d.pie("Traffic by category", PROM, "sum by (category) (unifi_dpi_application_bytes)", "{{category}}", "Of the 20 busiest applications.", w=10, h=12, unit="decbytes")
     d.timeseries("Busiest applications over time", PROM, [("topk(8, max by (application) (unifi_dpi_application_bytes))", "{{application}}")], "decbytes", w=24,
                  description="Each line is the traffic in the window ending at that moment, so it shows which applications are growing, not traffic per minute.")
+    d.row("Clients")
+    moved = "(increase(unifi_client_receive_bytes_total[$__range]) + increase(unifi_client_transmit_bytes_total[$__range]))"
+    d.top("Busiest clients by traffic", PROM, f"topk(15, sum by (client, connection) ({moved}))", "{{client}} ({{connection}})",
+          "Download and upload together over the selected time range. Unlike the applications above, this is every client, wired and wireless.", unit="decbytes", w=12, h=10, heading="Traffic")
+    rate = "(rate(unifi_client_receive_bytes_total[" + R + "]) + rate(unifi_client_transmit_bytes_total[" + R + "]))"
+    d.timeseries("Busiest clients over time", PROM, [(f"topk(8, sum by (client) ({rate})) * 8", "{{client}}")], "si:bps", w=12, h=10,
+                 description="The eight clients using the most bandwidth at each moment.")
     d.row("Where to")
     d.top("Flows by country", PROM, "topk(15, max by (country) (unifi_flows_by_country))", "{{country}}", "Connections in the window, by the country at the other end.", w=8, h=10, heading="Flows")
     d.top("Blocked by country", PROM, "topk(15, max by (country) (unifi_flows_blocked_by_country))", "{{country}}", "Connections the firewall blocked, by country.", w=8, h=10, color="red", heading="Flows")

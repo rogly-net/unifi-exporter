@@ -1337,17 +1337,145 @@
       "id": 15
     },
     {
+      "type": "timeseries",
+      "title": "Fan speed",
+      "description": "Fan level of the devices that have a fan. A device that overheats is flagged by the console.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "max by (device) (unifi_device_fan_level{device=~\"$device\"})",
+          "legendFormat": "{{device}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "id": 16
+    },
+    {
+      "type": "timeseries",
+      "title": "Device experience",
+      "description": "UniFi's own score for how well each device is doing.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "max by (device) (unifi_device_satisfaction_ratio{device=~\"$device\"})",
+          "legendFormat": "{{device}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "id": 17
+    },
+    {
       "type": "row",
       "title": "PoE",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 42,
         "w": 24,
         "h": 1
       },
-      "id": 16
+      "id": 18
     },
     {
       "type": "bargauge",
@@ -1415,11 +1543,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 35,
+        "y": 43,
         "w": 8,
         "h": 8
       },
-      "id": 17
+      "id": 19
     },
     {
       "type": "timeseries",
@@ -1479,11 +1607,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 35,
+        "y": 43,
         "w": 8,
         "h": 8
       },
-      "id": 18
+      "id": 20
     },
     {
       "type": "table",
@@ -1594,11 +1722,11 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 35,
+        "y": 43,
         "w": 8,
         "h": 8
       },
-      "id": 19
+      "id": 21
     },
     {
       "type": "row",
@@ -1607,11 +1735,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 51,
         "w": 24,
         "h": 1
       },
-      "id": 20
+      "id": 22
     },
     {
       "type": "table",
@@ -1722,11 +1850,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 52,
         "w": 8,
         "h": 10
       },
-      "id": 21
+      "id": 23
     },
     {
       "type": "table",
@@ -1837,11 +1965,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 44,
+        "y": 52,
         "w": 8,
         "h": 10
       },
-      "id": 22
+      "id": 24
     },
     {
       "type": "table",
@@ -1952,11 +2080,130 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 44,
+        "y": 52,
         "w": 8,
         "h": 10
       },
-      "id": 23
+      "id": 25
+    },
+    {
+      "type": "table",
+      "title": "Links below 1 Gbps",
+      "description": "Ports that linked up slower than a gigabit, often a bad cable or an old device.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "bottomk(15, max by (device, name) (unifi_port_speed_mbps{device=~\"$device\"} > 0 < 1000))",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "device": "Device",
+              "name": "Port",
+              "Value": "Speed"
+            },
+            "indexByName": {
+              "device": 0,
+              "name": 1,
+              "Value": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Speed",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Speed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "si:Mbps"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1000
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 62,
+        "w": 24,
+        "h": 7
+      },
+      "id": 26
     },
     {
       "type": "row",
@@ -1965,11 +2212,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 69,
         "w": 24,
         "h": 1
       },
-      "id": 24
+      "id": 27
     },
     {
       "type": "table",
@@ -2078,11 +2325,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 70,
         "w": 6,
         "h": 8
       },
-      "id": 25
+      "id": 28
     },
     {
       "type": "timeseries",
@@ -2142,11 +2389,11 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 55,
+        "y": 70,
         "w": 9,
         "h": 8
       },
-      "id": 26
+      "id": 29
     },
     {
       "type": "timeseries",
@@ -2206,11 +2453,11 @@
       },
       "gridPos": {
         "x": 15,
-        "y": 55,
+        "y": 70,
         "w": 9,
         "h": 8
       },
-      "id": 27
+      "id": 30
     },
     {
       "type": "row",
@@ -2219,11 +2466,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 63,
+        "y": 78,
         "w": 24,
         "h": 1
       },
-      "id": 28
+      "id": 31
     },
     {
       "type": "stat",
@@ -2286,11 +2533,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 64,
+        "y": 79,
         "w": 4,
         "h": 5
       },
-      "id": 29
+      "id": 32
     },
     {
       "type": "stat",
@@ -2360,11 +2607,11 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 64,
+        "y": 79,
         "w": 4,
         "h": 5
       },
-      "id": 30
+      "id": 33
     },
     {
       "type": "stat",
@@ -2427,11 +2674,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 64,
+        "y": 79,
         "w": 4,
         "h": 5
       },
-      "id": 31
+      "id": 34
     },
     {
       "type": "stat",
@@ -2494,11 +2741,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 64,
+        "y": 79,
         "w": 4,
         "h": 5
       },
-      "id": 32
+      "id": 35
     },
     {
       "type": "stat",
@@ -2565,11 +2812,11 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 64,
+        "y": 79,
         "w": 4,
         "h": 5
       },
-      "id": 33
+      "id": 36
     },
     {
       "type": "stat",
@@ -2633,11 +2880,11 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 64,
+        "y": 79,
         "w": 4,
         "h": 5
       },
-      "id": 34
+      "id": 37
     },
     {
       "type": "timeseries",
@@ -2697,11 +2944,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 69,
+        "y": 84,
         "w": 12,
         "h": 8
       },
-      "id": 35
+      "id": 38
     },
     {
       "type": "timeseries",
@@ -2761,11 +3008,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 69,
+        "y": 84,
         "w": 12,
         "h": 8
       },
-      "id": 36
+      "id": 39
     },
     {
       "type": "row",
@@ -2774,11 +3021,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 77,
+        "y": 92,
         "w": 24,
         "h": 1
       },
-      "id": 37
+      "id": 40
     },
     {
       "type": "table",
@@ -2887,11 +3134,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 78,
+        "y": 93,
         "w": 8,
         "h": 8
       },
-      "id": 38
+      "id": 41
     },
     {
       "type": "table",
@@ -3000,11 +3247,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 78,
+        "y": 93,
         "w": 8,
         "h": 8
       },
-      "id": 39
+      "id": 42
     },
     {
       "type": "table",
@@ -3113,11 +3360,11 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 78,
+        "y": 93,
         "w": 8,
         "h": 8
       },
-      "id": 40
+      "id": 43
     },
     {
       "type": "row",
@@ -3126,11 +3373,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 86,
+        "y": 101,
         "w": 24,
         "h": 1
       },
-      "id": 41
+      "id": 44
     },
     {
       "type": "timeseries",
@@ -3190,11 +3437,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 87,
+        "y": 102,
         "w": 24,
         "h": 8
       },
-      "id": 42
+      "id": 45
     },
     {
       "type": "logs",
@@ -3228,11 +3475,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 95,
+        "y": 110,
         "w": 24,
         "h": 8
       },
-      "id": 43
+      "id": 46
     },
     {
       "type": "row",
@@ -3241,11 +3488,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 103,
+        "y": 118,
         "w": 24,
         "h": 1
       },
-      "id": 44
+      "id": 47
     },
     {
       "type": "logs",
@@ -3279,11 +3526,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 104,
+        "y": 119,
         "w": 24,
         "h": 14
       },
-      "id": 45
+      "id": 48
     }
   ]
 }

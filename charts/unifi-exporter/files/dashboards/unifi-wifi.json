@@ -1353,17 +1353,209 @@
       "id": 15
     },
     {
+      "type": "timeseries",
+      "title": "Traffic per Wi-Fi network",
+      "description": "Traffic of each Wi-Fi network across the selected access points.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (ssid) (rate(unifi_ssid_receive_bytes_total{device=~\"$ap\"}[$__rate_interval]) + rate(unifi_ssid_transmit_bytes_total{device=~\"$ap\"}[$__rate_interval])) * 8",
+          "legendFormat": "{{ssid}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "si:bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 40,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "id": 16
+    },
+    {
+      "type": "timeseries",
+      "title": "Experience per Wi-Fi network",
+      "description": "UniFi's score for each Wi-Fi network. A network with nobody on it has no score.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "avg by (ssid) (unifi_ssid_satisfaction_ratio{device=~\"$ap\"} >= 0)",
+          "legendFormat": "{{ssid}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "id": 17
+    },
+    {
+      "type": "timeseries",
+      "title": "Wi-Fi errors",
+      "description": "Packets with errors on each Wi-Fi network.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (ssid) (rate(unifi_ssid_receive_errors_total{device=~\"$ap\"}[$__rate_interval]) + rate(unifi_ssid_transmit_errors_total{device=~\"$ap\"}[$__rate_interval]))",
+          "legendFormat": "{{ssid}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "pps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 30,
+        "w": 8,
+        "h": 8
+      },
+      "id": 18
+    },
+    {
       "type": "row",
       "title": "Clients",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 38,
         "w": 24,
         "h": 1
       },
-      "id": 16
+      "id": 19
     },
     {
       "type": "table",
@@ -1702,11 +1894,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 39,
         "w": 24,
         "h": 12
       },
-      "id": 17
+      "id": 20
     },
     {
       "type": "row",
@@ -1715,11 +1907,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 51,
         "w": 24,
         "h": 1
       },
-      "id": 18
+      "id": 21
     },
     {
       "type": "table",
@@ -1857,11 +2049,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 52,
         "w": 12,
         "h": 9
       },
-      "id": 19
+      "id": 22
     },
     {
       "type": "table",
@@ -2003,11 +2195,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 44,
+        "y": 52,
         "w": 12,
         "h": 9
       },
-      "id": 20
+      "id": 23
     },
     {
       "type": "row",
@@ -2016,11 +2208,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 53,
+        "y": 61,
         "w": 24,
         "h": 1
       },
-      "id": 21
+      "id": 24
     },
     {
       "type": "stat",
@@ -2084,11 +2276,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 62,
         "w": 4,
         "h": 5
       },
-      "id": 22
+      "id": 25
     },
     {
       "type": "stat",
@@ -2152,11 +2344,11 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 54,
+        "y": 62,
         "w": 4,
         "h": 5
       },
-      "id": 23
+      "id": 26
     },
     {
       "type": "stat",
@@ -2220,11 +2412,11 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 54,
+        "y": 62,
         "w": 4,
         "h": 5
       },
-      "id": 24
+      "id": 27
     },
     {
       "type": "stat",
@@ -2288,11 +2480,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 54,
+        "y": 62,
         "w": 4,
         "h": 5
       },
-      "id": 25
+      "id": 28
     },
     {
       "type": "stat",
@@ -2356,11 +2548,11 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 54,
+        "y": 62,
         "w": 4,
         "h": 5
       },
-      "id": 26
+      "id": 29
     },
     {
       "type": "stat",
@@ -2424,11 +2616,11 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 54,
+        "y": 62,
         "w": 4,
         "h": 5
       },
-      "id": 27
+      "id": 30
     },
     {
       "type": "timeseries",
@@ -2488,11 +2680,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 67,
         "w": 16,
         "h": 8
       },
-      "id": 28
+      "id": 31
     },
     {
       "type": "timeseries",
@@ -2552,11 +2744,11 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 59,
+        "y": 67,
         "w": 8,
         "h": 8
       },
-      "id": 29
+      "id": 32
     },
     {
       "type": "row",
@@ -2565,11 +2757,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 67,
+        "y": 75,
         "w": 24,
         "h": 1
       },
-      "id": 30
+      "id": 33
     },
     {
       "type": "table",
@@ -2676,11 +2868,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 68,
+        "y": 76,
         "w": 6,
         "h": 8
       },
-      "id": 31
+      "id": 34
     },
     {
       "type": "piechart",
@@ -2735,11 +2927,11 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 68,
+        "y": 76,
         "w": 6,
         "h": 8
       },
-      "id": 32
+      "id": 35
     },
     {
       "type": "table",
@@ -2846,11 +3038,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 68,
+        "y": 76,
         "w": 6,
         "h": 8
       },
-      "id": 33
+      "id": 36
     },
     {
       "type": "table",
@@ -2959,11 +3151,11 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 68,
+        "y": 76,
         "w": 6,
         "h": 8
       },
-      "id": 34
+      "id": 37
     },
     {
       "type": "timeseries",
@@ -3023,11 +3215,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 76,
+        "y": 84,
         "w": 12,
         "h": 8
       },
-      "id": 35
+      "id": 38
     },
     {
       "type": "table",
@@ -3134,11 +3326,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 76,
+        "y": 84,
         "w": 6,
         "h": 8
       },
-      "id": 36
+      "id": 39
     },
     {
       "type": "table",
@@ -3245,11 +3437,11 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 76,
+        "y": 84,
         "w": 6,
         "h": 8
       },
-      "id": 37
+      "id": 40
     },
     {
       "type": "row",
@@ -3258,11 +3450,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 84,
+        "y": 92,
         "w": 24,
         "h": 1
       },
-      "id": 38
+      "id": 41
     },
     {
       "type": "table",
@@ -3369,11 +3561,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 85,
+        "y": 93,
         "w": 24,
         "h": 8
       },
-      "id": 39
+      "id": 42
     },
     {
       "type": "logs",
@@ -3407,11 +3599,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 93,
+        "y": 101,
         "w": 24,
         "h": 8
       },
-      "id": 40
+      "id": 43
     },
     {
       "type": "row",
@@ -3420,11 +3612,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 101,
+        "y": 109,
         "w": 24,
         "h": 1
       },
-      "id": 41
+      "id": 44
     },
     {
       "type": "logs",
@@ -3458,11 +3650,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 102,
+        "y": 110,
         "w": 24,
         "h": 12
       },
-      "id": 42
+      "id": 45
     }
   ]
 }
