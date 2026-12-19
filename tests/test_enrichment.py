@@ -27,6 +27,33 @@ def test_zones_without_a_name_keep_their_code(parse, monkeypatch):  # noqa: F811
     assert (labels["source_zone"], labels["destination_zone"]) == ("WAN", "LOCAL")
 
 
+
+def test_the_gateways_syslog_flow_is_skipped_when_asked(exporter, loki, monkeypatch):  # noqa: F811
+    from prometheus_client import REGISTRY
+
+    monkeypatch.setenv("DROP_SYSLOG_LOOP", "true")
+    monkeypatch.setenv("ZONE_NAMES", "LOCAL=Gateway")
+    before = REGISTRY.get_sample_value("unifi_exporter_ignored_messages_total", {"reason": "syslog_loop"}) or 0
+    loop = FLOW.replace("WAN_LOCAL", "LOCAL_LAN").replace("DPT=443", "DPT=5514")
+    send, stop = exporter
+    send(loop)
+    send(FLOW)  # an ordinary flow still gets through
+    wait_for(lambda: pushed(loki))
+    stop()
+    assert len(pushed(loki)) == 1  # only the ordinary flow
+    assert '"destination_port": "443"' in pushed(loki)[0][1][1]
+    assert REGISTRY.get_sample_value("unifi_exporter_ignored_messages_total", {"reason": "syslog_loop"}) == before + 1
+
+
+def test_the_gateways_syslog_flow_is_kept_by_default(exporter, loki):  # noqa: F811
+    loop = FLOW.replace("WAN_LOCAL", "LOCAL_LAN").replace("DPT=443", "DPT=5514")
+    send, stop = exporter
+    send(loop)
+    wait_for(lambda: pushed(loki))
+    stop()
+    assert any('"destination_port": "5514"' in value[1] for _, value in pushed(loki))
+
+
 def test_addresses_and_ports_are_sent_as_structured_metadata(exporter, loki, monkeypatch):  # noqa: F811
     from src.core import LokiExporter
 
