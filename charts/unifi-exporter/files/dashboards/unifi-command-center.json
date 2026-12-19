@@ -1,6 +1,6 @@
 {
   "uid": "unifi-command-center",
-  "title": "UniFi / Command center",
+  "title": "UniFi / Command Center",
   "description": "What needs attention right now: pipeline status, traffic, security events and recent problems.",
   "tags": [
     "unifi"

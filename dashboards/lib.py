@@ -13,7 +13,7 @@ NAMES = {"source_organization": "Network owner", "destination_organization": "Ne
          "dhcp_message": "Message", "type": "Type", "wan": "Connection", "device": "Device", "name": "Port", "port": "Port number",
          "ssid": "Wi-Fi network", "radio": "Radio", "application": "Application", "category": "Category", "country": "Country",
          "policy": "Policy", "network": "Network", "channel": "Channel", "risk": "Risk", "client": "Client", "model": "Model",
-         "version": "Firmware", "ip": "Address"}
+         "version": "Firmware", "ip": "Address", "band": "Band"}
 FW = '{job="$job", service_name="firewall"'  # an open selector: add filters and "}"
 LEVELS_BAD = "warning|error|critical|alert|emergency"
 
@@ -79,7 +79,7 @@ class Dashboard:
         self.x = 0
 
     def stat(self, title, ds, expr, unit="short", steps=None, description="", w=4, h=4, instant=True, color_mode="value",
-             legend="", color=None, big=False, mappings=None, spark=False, decimals=None):
+             legend="", color=None, big=False, mappings=None, spark=False, decimals=None, no_value="0"):
         """color: a fixed colour for the number, as in the original dashboards; without it the thresholds colour it. big: a larger number."""
         self.place({"type": "stat", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, expr, legend, instant=instant)],
@@ -87,7 +87,7 @@ class Dashboard:
                                                  "decimals": decimals if decimals is not None else (0 if unit == "short" else None),
                                                  **({"mappings": mappings} if mappings else {}),
                                                  "thresholds": steps or thresholds(("blue", None)),
-                                                 "color": {"mode": "fixed", "fixedColor": color} if color else {"mode": "thresholds"}, "noValue": "0"},
+                                                 "color": {"mode": "fixed", "fixedColor": color} if color else {"mode": "thresholds"}, "noValue": no_value},
                                     "overrides": []},
                     "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                                 "colorMode": color_mode, "graphMode": "area" if spark else "none", "textMode": "auto", "justifyMode": "center", "orientation": "auto",
@@ -108,7 +108,7 @@ class Dashboard:
                     "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
                                 "tooltip": {"mode": "multi", "sort": "desc"}}}, w, h)
 
-    def top(self, title, ds, expr, legend, description="", unit="short", w=8, h=8, color="blue"):
+    def top(self, title, ds, expr, legend, description="", unit="short", w=8, h=8, color="blue", heading="Count"):
         """A ranked list of an instant query: label columns and a bar in the count column.
 
         A table is used because Loki returns an instant query to Grafana as one table, which a bar gauge
@@ -117,15 +117,15 @@ class Dashboard:
         labels = re.findall(r"\{\{(\w+)\}\}", legend)
         value = "Value #A" if ds is LOKI else "Value"
         columns = {label: NAMES.get(label, label) for label in labels}
-        columns[value] = "Count"
+        columns[value] = heading
         self.place({"type": "table", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, expr, "", instant=True, table=True)],
                     "transformations": [{"id": "merge", "options": {}},
                                         {"id": "organize", "options": {"excludeByName": {"Time": True}, "renameByName": columns,
                                                                        "indexByName": {k: i for i, k in enumerate(columns)}}},
-                                        {"id": "sortBy", "options": {"sort": [{"field": "Count", "desc": True}]}}],
+                                        {"id": "sortBy", "options": {"sort": [{"field": heading, "desc": True}]}}],
                     "fieldConfig": {"defaults": {"unit": unit, "custom": {"align": "auto", "cellOptions": {"type": "auto"}}, "noValue": "none"},
-                                    "overrides": [{"matcher": {"id": "byName", "options": "Count"},
+                                    "overrides": [{"matcher": {"id": "byName", "options": heading},
                                                    "properties": [{"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "gradient"}},
                                                                   {"id": "color", "value": {"mode": "fixed", "fixedColor": color}},
                                                                   {"id": "min", "value": 0}]}]},

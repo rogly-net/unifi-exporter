@@ -166,7 +166,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
+          "unit": "decbytes",
           "decimals": 1,
           "thresholds": {
             "mode": "absolute",
@@ -433,7 +433,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
+          "unit": "decbytes",
           "decimals": 1,
           "thresholds": {
             "mode": "absolute",
@@ -527,7 +527,7 @@
             "renameByName": {
               "application": "Application",
               "category": "Category",
-              "Value": "Count"
+              "Value": "Traffic"
             },
             "indexByName": {
               "application": 0,
@@ -541,7 +541,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Traffic",
                 "desc": true
               }
             ]
@@ -550,7 +550,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
+          "unit": "decbytes",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -563,7 +563,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Traffic"
             },
             "properties": [
               {
@@ -629,7 +629,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "bytes"
+          "unit": "decbytes"
         },
         "overrides": []
       },
@@ -687,7 +687,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes",
+          "unit": "decbytes",
           "color": {
             "mode": "palette-classic"
           },
@@ -776,7 +776,7 @@
             },
             "renameByName": {
               "country": "Country",
-              "Value": "Count"
+              "Value": "Flows"
             },
             "indexByName": {
               "country": 0,
@@ -789,7 +789,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Flows",
                 "desc": true
               }
             ]
@@ -811,7 +811,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Flows"
             },
             "properties": [
               {
@@ -886,7 +886,7 @@
             },
             "renameByName": {
               "country": "Country",
-              "Value": "Count"
+              "Value": "Flows"
             },
             "indexByName": {
               "country": 0,
@@ -899,7 +899,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Flows",
                 "desc": true
               }
             ]
@@ -921,7 +921,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Flows"
             },
             "properties": [
               {
@@ -996,7 +996,7 @@
             },
             "renameByName": {
               "client": "Client",
-              "Value": "Count"
+              "Value": "Flows"
             },
             "indexByName": {
               "client": 0,
@@ -1009,7 +1009,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Flows",
                 "desc": true
               }
             ]
@@ -1031,7 +1031,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Flows"
             },
             "properties": [
               {
@@ -1120,7 +1120,7 @@
             "renameByName": {
               "policy": "Policy",
               "type": "Type",
-              "Value": "Count"
+              "Value": "Flows"
             },
             "indexByName": {
               "policy": 0,
@@ -1134,7 +1134,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Flows",
                 "desc": true
               }
             ]
@@ -1156,7 +1156,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Flows"
             },
             "properties": [
               {

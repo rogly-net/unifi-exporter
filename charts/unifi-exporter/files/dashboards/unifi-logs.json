@@ -1,6 +1,6 @@
 {
   "uid": "unifi-logs",
-  "title": "UniFi / Log explorer",
+  "title": "UniFi / Log Explorer",
   "description": "Search every log the exporter sends. Flow and port forward logs are left out by default because there are so many.",
   "tags": [
     "unifi"

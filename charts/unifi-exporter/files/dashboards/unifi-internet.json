@@ -282,7 +282,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bps",
+          "unit": "si:bps",
           "decimals": null,
           "thresholds": {
             "mode": "absolute",
@@ -350,7 +350,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bps",
+          "unit": "si:bps",
           "decimals": null,
           "thresholds": {
             "mode": "absolute",
@@ -398,7 +398,7 @@
     {
       "type": "stat",
       "title": "Speed test",
-      "description": "Download speed of the gateway's last speed test; the upload is on the graph below.",
+      "description": "Download speed of the gateway's last speed test; the upload is on the graph below. Empty until a speed test has run.",
       "datasource": {
         "type": "prometheus",
         "uid": "${metrics}"
@@ -409,7 +409,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "max(unifi_speedtest_download_mbps)",
+          "expr": "max(unifi_speedtest_download_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -418,7 +418,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "Mbits",
+          "unit": "si:Mbps",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -433,7 +433,7 @@
             "mode": "fixed",
             "fixedColor": "green"
           },
-          "noValue": "0"
+          "noValue": "Never run"
         },
         "overrides": []
       },
@@ -499,7 +499,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bps",
+          "unit": "si:bps",
           "color": {
             "mode": "palette-classic"
           },
@@ -563,7 +563,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bps",
+          "unit": "si:bps",
           "color": {
             "mode": "palette-classic"
           },
@@ -810,7 +810,7 @@
     {
       "type": "timeseries",
       "title": "Speed tests",
-      "description": "Results of the gateway's speed tests (megabits per second, and the ping in milliseconds).",
+      "description": "Results of the gateway's speed tests (megabits per second, and the ping in milliseconds). Empty until a speed test has run on the gateway.",
       "datasource": {
         "type": "prometheus",
         "uid": "${metrics}"
@@ -821,7 +821,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "max(unifi_speedtest_download_mbps)",
+          "expr": "max(unifi_speedtest_download_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0",
           "legendFormat": "download",
           "refId": "A",
           "instant": false,
@@ -832,7 +832,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "max(unifi_speedtest_upload_mbps)",
+          "expr": "max(unifi_speedtest_upload_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0",
           "legendFormat": "upload",
           "refId": "B",
           "instant": false,
@@ -843,7 +843,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "max(unifi_speedtest_ping_ms)",
+          "expr": "max(unifi_speedtest_ping_ms) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0",
           "legendFormat": "ping (ms)",
           "refId": "C",
           "instant": false,
@@ -896,7 +896,7 @@
     {
       "type": "stat",
       "title": "Last speed test",
-      "description": "How long ago the gateway last ran a speed test.",
+      "description": "How long ago the gateway last ran a speed test. Run one from the console (Internet) to fill in the speed test panels.",
       "datasource": {
         "type": "prometheus",
         "uid": "${metrics}"
@@ -907,7 +907,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "time() - max(unifi_speedtest_last_run_timestamp_seconds)",
+          "expr": "(time() - max(unifi_speedtest_last_run_timestamp_seconds)) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -938,7 +938,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "noValue": "0"
+          "noValue": "Never run"
         },
         "overrides": []
       },
@@ -1270,7 +1270,7 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "Mbits"
+                "value": "si:Mbps"
               }
             ]
           },
@@ -1347,7 +1347,7 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "bps"
+                "value": "si:bps"
               }
             ]
           },
@@ -1359,7 +1359,7 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "bps"
+                "value": "si:bps"
               }
             ]
           },
@@ -1371,7 +1371,7 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "bytes"
+                "value": "decbytes"
               }
             ]
           },
@@ -1383,7 +1383,7 @@
             "properties": [
               {
                 "id": "unit",
-                "value": "bytes"
+                "value": "decbytes"
               }
             ]
           }
