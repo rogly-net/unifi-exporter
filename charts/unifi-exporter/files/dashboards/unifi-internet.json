@@ -1176,7 +1176,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "max by (wan) (last_over_time(unifi_speedtest_download_mbps{wan!=\"\"}[30d]))",
+          "expr": "max by (wan) (last_over_time(unifi_speedtest_download_mbps{wan!=\"\"}[30d])) and on (wan) max by (wan) (unifi_wan_up)",
           "legendFormat": "",
           "refId": "B",
           "instant": true,
@@ -1188,7 +1188,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "max by (wan) (last_over_time(unifi_speedtest_upload_mbps{wan!=\"\"}[30d]))",
+          "expr": "max by (wan) (last_over_time(unifi_speedtest_upload_mbps{wan!=\"\"}[30d])) and on (wan) max by (wan) (unifi_wan_up)",
           "legendFormat": "",
           "refId": "C",
           "instant": true,
@@ -1200,7 +1200,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "max by (wan) (last_over_time(unifi_speedtest_ping_ms{wan!=\"\"}[30d]))",
+          "expr": "max by (wan) (last_over_time(unifi_speedtest_ping_ms{wan!=\"\"}[30d])) and on (wan) max by (wan) (unifi_wan_up)",
           "legendFormat": "",
           "refId": "D",
           "instant": true,
@@ -1212,7 +1212,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "time() - max by (wan) (last_over_time(unifi_speedtest_last_run_timestamp_seconds{wan!=\"\"}[30d]))",
+          "expr": "time() - max by (wan) (last_over_time(unifi_speedtest_last_run_timestamp_seconds{wan!=\"\"}[30d])) and on (wan) max by (wan) (unifi_wan_up)",
           "legendFormat": "",
           "refId": "E",
           "instant": true,

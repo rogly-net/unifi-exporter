@@ -5,6 +5,7 @@ in this file are read; the responses also carry secrets (Wi-Fi passphrases, devi
 the function that was handed them.
 """
 import math
+import re
 import threading
 
 from prometheus_client.core import CounterMetricFamily, GaugeMetricFamily
@@ -160,7 +161,11 @@ def traffic(out, prefix, what, labels, item, fields=COUNTERS):
         out.add(f"unifi_{prefix}_{suffix}", f"{doc} by a {what}", labels, item.get(field))
 
 
-WAN_KEYS = (("wan1", "WAN"), ("wan2", "WAN2"), ("wan3", "WAN3"))  # the gateway's internet ports, and the network group of each
+def wan_ports(device):
+    """The gateway's internet ports, from whichever wan1, wan2, ... it reports, each with the network group the console
+    gives it (WAN, WAN2, WAN3, ...), which is how a port is tied to the name of its connection."""
+    numbered = sorted((int(key[3:]), key) for key in device if re.fullmatch(r"wan\d+", key) and isinstance(device[key], dict))
+    return [(key, "WAN" if number == 1 else f"WAN{number}") for number, key in numbered]
 
 
 def devices(response, networks, speedtests=None):
@@ -255,10 +260,8 @@ def devices(response, networks, speedtests=None):
             traffic(out, "ssid", "Wi-Fi network", labels, vap, COUNTERS[:2] + COUNTERS[4:5] + COUNTERS[5:6])
 
         if kind in ("udm", "ugw", "uxg"):
-            for key, group in WAN_KEYS:
-                wan = device.get(key)
-                if not isinstance(wan, dict):
-                    continue
+            for key, group in wan_ports(device):
+                wan = device[key]
                 labels = {"wan": wans.get(group, key)}
                 out.add("unifi_wan_up", "1 when the internet connection has a link", labels, 1 if wan.get("up") else 0)
                 out.add("unifi_wan_speed_mbps", "Negotiated link speed of the connection", labels, wan.get("speed"))
@@ -269,8 +272,11 @@ def devices(response, networks, speedtests=None):
             test = device.get("speedtest-status")
             if isinstance(test, dict) and (num(test.get("rundate")) or 0) > 0:  # zeros mean it never ran
                 port = test.get("interface_name") or str(test.get("source_interface") or "").replace("if!", "")
-                name_of = {(device.get(key) or {}).get("ifname"): wans.get(group, key) for key, group in WAN_KEYS}
-                speedtests[name_of.get(port) or port or "unknown"] = {
+                # the test may run on a VLAN of the port (eth9.3242 for the port eth9), as with a provider that needs a VLAN tag
+                name = next((wans.get(group, key) for key, group in wan_ports(device)
+                             if (device.get(key) or {}).get("ifname")
+                             and (port == device[key]["ifname"] or port.startswith(device[key]["ifname"] + "."))), None)
+                speedtests[name or port or "unknown"] = {
                     "download": num(test.get("xput_download")),
                     "upload": num(test.get("xput_upload")) or None,  # a failed upload reports 0, which is not a speed
                     "ping": num(test.get("latency")), "when": seconds(test.get("rundate"))}
