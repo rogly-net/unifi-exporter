@@ -222,6 +222,40 @@ def test_speed_tests_are_kept_for_each_connection(api):
     assert first is not second
 
 
+def test_a_speed_test_on_a_vlan_of_a_port_is_named_for_the_connection(api):
+    _, unifi_api = api
+    registry = CollectorRegistry()
+    collector = unifi_api.SnapshotCollector()
+    registry.register(collector)
+    networks = {"data": [{"name": "Fibre", "purpose": "wan", "wan_networkgroup": "WAN"}]}
+    collector.update("devices", unifi_api.devices({"data": [speed_tested_gateway(interface_name="eth9.3242")]}, networks))
+    assert value(registry, "unifi_speedtest_download_mbps", wan="Fibre") == 940.5
+    assert registry.get_sample_value("unifi_speedtest_download_mbps", {"wan": "eth9.3242"}) is None
+    # a port whose name only starts the same way is not the same port
+    collector.update("devices", unifi_api.devices({"data": [speed_tested_gateway(interface_name="eth90")]}, networks))
+    assert registry.get_sample_value("unifi_speedtest_download_mbps", {"wan": "eth90"}) == 940.5
+
+
+def test_any_number_of_internet_ports_are_found_and_named(api):
+    """Nothing is fixed to three ports or to these names: the ports come from the device, the names from the network settings."""
+    _, unifi_api = api
+    gw = speed_tested_gateway(interface_name="bond0.77")
+    gw["wan4"] = {"up": True, "speed": 100, "ifname": "bond0"}
+    gw["wan10"] = {"up": True, "ifname": "eth5"}
+    gw["wan_magic_subscription"] = {"not": "a port"}
+    networks = {"data": [{"name": "Office Line", "purpose": "wan", "wan_networkgroup": "WAN4"},
+                         {"name": "Tenth", "purpose": "wan", "wan_networkgroup": "WAN10"}]}
+    assert [k for k, _ in unifi_api.wan_ports(gw)] == ["wan1", "wan2", "wan3", "wan4", "wan10"]
+    assert dict(unifi_api.wan_ports(gw))["wan4"] == "WAN4"
+    registry = CollectorRegistry()
+    collector = unifi_api.SnapshotCollector()
+    registry.register(collector)
+    collector.update("devices", unifi_api.devices({"data": [gw]}, networks))
+    assert value(registry, "unifi_wan_up", wan="Office Line") == 1
+    assert value(registry, "unifi_wan_up", wan="Tenth") == 1
+    assert value(registry, "unifi_speedtest_download_mbps", wan="Office Line") == 940.5  # the test ran on a VLAN of that port
+
+
 def test_a_gateway_that_never_ran_a_speed_test_reports_no_speed_test(api):
     """The API gives zeros for a speed test that never ran; as metrics they would read as a run in 1970 at 0 Mbps."""
     _, unifi_api = api

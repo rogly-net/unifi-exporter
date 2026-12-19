@@ -447,7 +447,8 @@ def internet():
     errors = " + ".join(per_second(f"unifi_wan_{d_}_{k}_total", W) for d_ in ("receive", "transmit") for k in ("errors", "dropped"))
     d.timeseries("Errors and drops", PROM, [(f"sum by (wan) ({errors})", "{{wan}}")], "pps", w=8, description="Packets with errors or dropped on each connection.")
     d.row("Speed tests")
-    seen = lambda metric: f'max by (wan) (last_over_time({metric}{{wan!=""}}[30d]))'  # older versions reported them without a connection
+    # only for connections that exist now, and not the unnamed series older versions reported
+    seen = lambda metric: f'max by (wan) (last_over_time({metric}{{wan!=""}}[30d])) and on (wan) max by (wan) (unifi_wan_up)'
     d.joined("Last speed test by connection", PROM, [
         dict(expr="max by (wan) (unifi_wan_up)", name=None),
         dict(expr=seen("unifi_speedtest_download_mbps"), name="Download", unit="si:Mbps"),
