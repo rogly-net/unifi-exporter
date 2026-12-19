@@ -16,3 +16,22 @@ spec:
     - port: metrics
       interval: {{ .Values.metrics.podMonitor.interval }}
 {{- end }}
+{{- if and .Values.poller.enabled .Values.metrics.podMonitor.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ include "unifi-exporter.fullname" . }}-poller
+  labels:
+    {{- include "unifi-exporter.pollerLabels" . | nindent 4 }}
+    {{- with .Values.metrics.podMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "unifi-exporter.pollerSelectorLabels" . | nindent 6 }}
+  podMetricsEndpoints:
+    - port: metrics
+      interval: {{ .Values.metrics.podMonitor.interval }}
+{{- end }}
