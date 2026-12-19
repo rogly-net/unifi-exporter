@@ -7,7 +7,10 @@ PROM = {"type": "prometheus", "uid": "$" + "{metrics}"}
 DENY, PERMIT, WARN = "red", "green", "orange"
 NAMES = {"source_organization": "Network owner", "destination_organization": "Network owner", "source_country": "Country",
          "destination_service": "Service", "destination_port": "Port", "source_ip": "Address", "client_ip": "Client",
-         "dns_domain": "Domain", "rule": "Rule", "source_interface": "Interface"}
+         "dns_domain": "Domain", "rule": "Rule", "source_interface": "Interface", "ap": "Access point", "who": "Client",
+         "wifi_name": "Network", "wifi_band": "Band", "wifi_channel": "Channel", "client_hostname": "Client", "hostname": "Device",
+         "service_name": "Service", "level": "Level", "admin": "Admin", "section": "Setting area", "access_method": "Method",
+         "dhcp_message": "Message", "type": "Type"}
 FW = '{job="$job", service_name="firewall"'  # an open selector: add filters and "}"
 LEVELS_BAD = "warning|error|critical|alert|emergency"
 
