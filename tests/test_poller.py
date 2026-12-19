@@ -293,11 +293,11 @@ def console():
 def test_polls_every_source_with_the_key_and_names_applications(api, console):
     poller, _ = api
     url, fake = console
-    instance = poller.Poller(url, "the-key")
+    instance = poller.Poller(url, "the-key", replica="test")
     instance.poll_all()
     registry = instance.registry
     for source in ("catalog", "networks", "health", "devices", "clients", "neighbors", "traffic"):
-        assert value(registry, "unifi_api_up", source=source) == 1, source
+        assert value(registry, "unifi_api_up", source=source, replica="test") == 1, source
     assert {key for _, key in fake.seen} == {"the-key"}
     assert value(registry, "unifi_wan_up", wan="Fibre") == 1  # the networks were fetched before the devices
     assert value(registry, "unifi_client_signal_dbm", client="Laptop", mac="00:00:5e:00:53:10", network="Cluster",
@@ -311,16 +311,16 @@ def test_polls_every_source_with_the_key_and_names_applications(api, console):
 def test_one_source_failing_leaves_the_rest_and_keeps_old_samples(api, console):
     poller, _ = api
     url, fake = console
-    instance = poller.Poller(url, "the-key")
+    instance = poller.Poller(url, "the-key", replica="test")
     instance.poll_all()
     del fake.routes["/proxy/network/api/s/default/stat/rogueap"]
     del fake.routes["/proxy/network/api/s/default/stat/device"]
     instance.poll_all()
     registry = instance.registry
-    assert value(registry, "unifi_api_up", source="neighbors") == 0
-    assert value(registry, "unifi_api_up", source="devices") == 0
-    assert value(registry, "unifi_api_up", source="health") == 1
-    assert value(registry, "unifi_api_poll_errors_total", source="neighbors") == 1
+    assert value(registry, "unifi_api_up", source="neighbors", replica="test") == 0
+    assert value(registry, "unifi_api_up", source="devices", replica="test") == 0
+    assert value(registry, "unifi_api_up", source="health", replica="test") == 1
+    assert value(registry, "unifi_api_poll_errors_total", source="neighbors", replica="test") == 1
     assert value(registry, "unifi_neighbor_access_points", band="ng", channel="1") == 1  # last good value stays
     assert value(registry, "unifi_device_up", device="Gateway") == 1
 
@@ -329,14 +329,33 @@ def test_the_poller_says_whether_it_is_the_one_reporting(api, console):
     poller, _ = api
     url, _ = console
     standby = threading.Event()
-    instance = poller.Poller(url, "the-key", leader=standby)
+    instance = poller.Poller(url, "the-key", leader=standby, replica="test")
     instance.poll_all()
-    assert value(instance.registry, "unifi_poller_leader") == 0
-    assert value(instance.registry, "unifi_api_up", source="health") == 1  # it still polls, ready to take over
+    assert value(instance.registry, "unifi_poller_leader", replica="test") == 0
+    assert value(instance.registry, "unifi_api_up", source="health", replica="test") == 1  # it still polls, ready to take over
     assert value(instance.registry, "unifi_wan_up", wan="Fibre") is None
     standby.set()
-    assert value(instance.registry, "unifi_poller_leader") == 1
+    assert value(instance.registry, "unifi_poller_leader", replica="test") == 1
     assert value(instance.registry, "unifi_wan_up", wan="Fibre") == 1
+
+
+def test_the_replicas_status_series_stay_apart_when_the_pod_label_is_dropped(api, console):
+    """The chart drops the pod label from scraped series, so what tells two replicas apart must be in the series."""
+    poller, _ = api
+    url, _ = console
+    first = poller.Poller(url, "the-key", leader=threading.Event(), replica="a")
+    second = poller.Poller(url, "the-key", replica="b")
+    first.poll_all()
+    second.poll_all()
+    seen = []
+    for instance in (first, second):
+        seen += [(s.name, tuple(sorted((k, v) for k, v in s.labels.items() if k != "pod")))
+                 for m in instance.registry.collect() for s in m.samples if s.name.startswith(("unifi_api", "unifi_poller"))]
+    assert len(seen) == len(set(seen))
+    # whichever replica reports, a data series has the same labels, so a failover continues the series
+    wan_first = [dict(s.labels) for m in first.registry.collect() for s in m.samples if s.name == "unifi_wan_up"]
+    wan_second = [dict(s.labels) for m in second.registry.collect() for s in m.samples if s.name == "unifi_wan_up"]
+    assert wan_first == [] and wan_second and all("replica" not in labels for labels in wan_second)
 
 
 def test_the_poller_will_not_start_without_a_key(api, monkeypatch):
