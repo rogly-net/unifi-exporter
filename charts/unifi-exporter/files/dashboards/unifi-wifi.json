@@ -1723,8 +1723,8 @@
     },
     {
       "type": "table",
-      "title": "Other access points by channel",
-      "description": "Networks that are not yours but that your access points can hear, by band and channel. Compare with the channels your radios use above.",
+      "title": "Other networks by channel",
+      "description": "How many networks that are not yours your access points can hear on each channel. A neighbour's router that broadcasts several network names counts once for each, so this shows how crowded a channel is, not how many devices there are. Compare with the channels your radios use above.",
       "datasource": {
         "type": "prometheus",
         "uid": "${metrics}"
@@ -1757,7 +1757,7 @@
             "renameByName": {
               "band": "Band",
               "channel": "Channel",
-              "Value": "Access points"
+              "Value": "Networks"
             },
             "indexByName": {
               "band": 0,
@@ -1771,7 +1771,7 @@
           "options": {
             "sort": [
               {
-                "field": "Access points",
+                "field": "Networks",
                 "desc": true
               }
             ]
@@ -1792,7 +1792,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Access points"
+              "options": "Networks"
             },
             "properties": [
               {

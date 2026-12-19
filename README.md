@@ -102,7 +102,7 @@ Logs say what happened; the console's API says what state things are in now. `py
 | Wi-Fi | `unifi_radio_*` (channel, width, power, airtime use, interference, retries, satisfaction, clients) and `unifi_ssid_*` per access point |
 | Clients | `unifi_clients` by network and kind; `unifi_client_*` per client: traffic, and for Wi-Fi clients signal, noise, link rate, retries and experience score |
 | Networks | `unifi_network_*`: clients, DHCP leases and traffic per network |
-| Neighbours | `unifi_neighbor_*`: other access points heard, by band and channel (their names are not kept) |
+| Neighbours | `unifi_neighbor_*`: other networks heard, by band and channel (one entry per network name, so a router with several counts several times; names are not kept) |
 | Traffic statistics | `unifi_dpi_application_bytes` by application and category, `unifi_flows_by_country`, and blocked flows by risk, country and policy |
 
 The traffic statistics come from an endpoint the console uses itself rather than its documented API, so a UniFi update may change it. They are totals over a window (a day by default, `DPI_PERIOD`), so they go up and down; they are not counters. The poller tells you when a source fails (`unifi_api_up`, `unifi_api_poll_errors_total`) and keeps that source's last values rather than inventing new ones.
