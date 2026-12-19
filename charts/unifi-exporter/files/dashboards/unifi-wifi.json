@@ -2277,7 +2277,7 @@
       "gridPos": {
         "x": 0,
         "y": 62,
-        "w": 4,
+        "w": 6,
         "h": 5
       },
       "id": 25
@@ -2343,9 +2343,9 @@
         }
       },
       "gridPos": {
-        "x": 4,
+        "x": 6,
         "y": 62,
-        "w": 4,
+        "w": 6,
         "h": 5
       },
       "id": 26
@@ -2411,148 +2411,12 @@
         }
       },
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 62,
-        "w": 4,
+        "w": 6,
         "h": 5
       },
       "id": 27
-    },
-    {
-      "type": "stat",
-      "title": "Wired connects",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${metrics}"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${metrics}"
-          },
-          "expr": "sum(increase(unifi_exporter_cef_events_total{event_name=~\"Wired Client Connected\"}[$__range]))",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "decimals": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          },
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "text": {
-          "titleSize": 15,
-          "valueSize": 60
-        }
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 62,
-        "w": 4,
-        "h": 5
-      },
-      "id": 28
-    },
-    {
-      "type": "stat",
-      "title": "Wired disconnects",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${metrics}"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${metrics}"
-          },
-          "expr": "sum(increase(unifi_exporter_cef_events_total{event_name=~\"Wired Client Disconnected\"}[$__range]))",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "decimals": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "yellow"
-          },
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "text": {
-          "titleSize": 15,
-          "valueSize": 60
-        }
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 62,
-        "w": 4,
-        "h": 5
-      },
-      "id": 29
     },
     {
       "type": "stat",
@@ -2615,12 +2479,12 @@
         }
       },
       "gridPos": {
-        "x": 20,
+        "x": 18,
         "y": 62,
-        "w": 4,
+        "w": 6,
         "h": 5
       },
-      "id": 30
+      "id": 28
     },
     {
       "type": "timeseries",
@@ -2684,7 +2548,7 @@
         "w": 16,
         "h": 8
       },
-      "id": 31
+      "id": 29
     },
     {
       "type": "timeseries",
@@ -2748,7 +2612,7 @@
         "w": 8,
         "h": 8
       },
-      "id": 32
+      "id": 30
     },
     {
       "type": "row",
@@ -2761,7 +2625,7 @@
         "w": 24,
         "h": 1
       },
-      "id": 33
+      "id": 31
     },
     {
       "type": "table",
@@ -2872,7 +2736,7 @@
         "w": 6,
         "h": 8
       },
-      "id": 34
+      "id": 32
     },
     {
       "type": "piechart",
@@ -2931,7 +2795,7 @@
         "w": 6,
         "h": 8
       },
-      "id": 35
+      "id": 33
     },
     {
       "type": "table",
@@ -3042,7 +2906,7 @@
         "w": 6,
         "h": 8
       },
-      "id": 36
+      "id": 34
     },
     {
       "type": "table",
@@ -3155,7 +3019,7 @@
         "w": 6,
         "h": 8
       },
-      "id": 37
+      "id": 35
     },
     {
       "type": "timeseries",
@@ -3219,7 +3083,7 @@
         "w": 12,
         "h": 8
       },
-      "id": 38
+      "id": 36
     },
     {
       "type": "table",
@@ -3330,7 +3194,7 @@
         "w": 6,
         "h": 8
       },
-      "id": 39
+      "id": 37
     },
     {
       "type": "table",
@@ -3441,7 +3305,7 @@
         "w": 6,
         "h": 8
       },
-      "id": 40
+      "id": 38
     },
     {
       "type": "row",
@@ -3454,7 +3318,7 @@
         "w": 24,
         "h": 1
       },
-      "id": 41
+      "id": 39
     },
     {
       "type": "table",
@@ -3565,7 +3429,7 @@
         "w": 24,
         "h": 8
       },
-      "id": 42
+      "id": 40
     },
     {
       "type": "logs",
@@ -3603,7 +3467,7 @@
         "w": 24,
         "h": 8
       },
-      "id": 43
+      "id": 41
     },
     {
       "type": "row",
@@ -3616,7 +3480,7 @@
         "w": 24,
         "h": 1
       },
-      "id": 44
+      "id": 42
     },
     {
       "type": "logs",
@@ -3654,7 +3518,7 @@
         "w": 24,
         "h": 12
       },
-      "id": 45
+      "id": 43
     }
   ]
 }
