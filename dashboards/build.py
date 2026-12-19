@@ -88,7 +88,12 @@ def command_center():
                  description="Counts of logged firewall flows, not bandwidth.")
     d.timeseries("Allowed and denied", PROM, [(f"sum by (action) (rate({F()}[{R}]))", "{{action}}")], "ops",
                  overrides=colors({"deny": DENY, "permit": PERMIT}))
-    d.timeseries("UniFi events by category", PROM, [(f"sum by (category) (rate(unifi_exporter_cef_events_total[{R}]))", "{{category}}")], "ops", stack=True)
+    d.timeseries("UniFi events by category", PROM, [(f'sum by (category) (rate(unifi_exporter_cef_events_total{{category!=""}}[{R}]))', "{{category}}")], "ops", stack=True)
+    cl = lambda name: f'sum(increase({E("event_name=~\"%s\"" % name)}[{R}]))'
+    d.timeseries("Clients connecting, leaving and roaming", PROM,
+                 [(cl(".*Client Connected"), "connected"), (cl(".*Client Disconnected"), "disconnected"), (cl(".*Roam.*"), "roamed")], "short",
+                 description="Wi-Fi client events in each interval.",
+                 overrides=colors({"connected": PERMIT, "disconnected": WARN, "roamed": "purple"}))
     d.row("Attention")
     fw = lambda extra: FW + ", " + extra + "}"
     d.top("Blocked inbound by source", LOKI,

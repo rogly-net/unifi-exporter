@@ -226,7 +226,7 @@ class Dashboard:
     def logs(self, title, expr, description="", w=24, h=12):
         self.place({"type": "logs", "title": title, "description": description, "datasource": LOKI,
                     "targets": [target(LOKI, expr)],
-                    "options": {"showTime": True, "wrapLogMessage": True, "prettifyLogMessage": True,
+                    "options": {"showTime": True, "wrapLogMessage": False, "prettifyLogMessage": False,
                                 "enableLogDetails": True, "sortOrder": "Descending", "dedupStrategy": "none",
                                 "enableInfiniteScrolling": False}}, w, h)
 

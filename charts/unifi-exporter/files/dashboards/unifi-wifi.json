@@ -3316,8 +3316,8 @@
       ],
       "options": {
         "showTime": true,
-        "wrapLogMessage": true,
-        "prettifyLogMessage": true,
+        "wrapLogMessage": false,
+        "prettifyLogMessage": false,
         "enableLogDetails": true,
         "sortOrder": "Descending",
         "dedupStrategy": "none",
@@ -3367,8 +3367,8 @@
       ],
       "options": {
         "showTime": true,
-        "wrapLogMessage": true,
-        "prettifyLogMessage": true,
+        "wrapLogMessage": false,
+        "prettifyLogMessage": false,
         "enableLogDetails": true,
         "sortOrder": "Descending",
         "dedupStrategy": "none",
