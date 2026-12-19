@@ -106,9 +106,9 @@ def command_center():
           f'sort_desc(topk(10, sum by (source_ip) (count_over_time({fw("direction=~\"outbound|internal\"")}[$__range]))))',
           "{{source_ip}}", description="Internal addresses starting the most logged flows.")
     d.logs("Recent UniFi events needing a look", '{job="$job", type="cef", level=~"%s"} | json message="message" | line_format "{{.event_name}}: {{.message}}"' % LEVELS_BAD,
-           "UniFi events with warning severity or worse.", w=12, h=12)
+           "UniFi events with warning severity or worse.", h=12)
     d.logs("Recent device errors", '{job="$job", type="generic", level=~"error|critical|alert|emergency"} | json message="message" | line_format "{{.service_name}} {{.message}}"',
-           "Logs from UniFi devices with error severity or worse.", w=12, h=12)
+           "Logs from UniFi devices with error severity or worse.", h=12)
     d.write(os.path.join(OUT, "unifi-command-center.json"))
 
 
@@ -210,8 +210,8 @@ def security():
           f'sort_desc(topk(10, sum by (source_organization) (count_over_time({FW}, type="portforward", portforward_type="DNAT"' + '}[$__range]))))',
           "{{source_organization}}", color=WARN)
     d.row("Intrusion prevention")
-    d.timeseries("Threat events by name", PROM, [(f"sum by (event_name) (increase(unifi_exporter_cef_events_total{{event_name=~\"Threat Detected.*\"}}[{R}]))", "{{event_name}}")], "short", stack=True, w=8, h=9)
-    d.logs("Recent threats", '{job="$job", type="cef", event_name=~"Threat Detected.*"} | line_format "{{.ips_signature}} | {{.source_ip}} to {{.destination_ip}} port {{.destination_port}}"', "Signature, risk, source and policy are in each entry.", w=16, h=9)
+    d.timeseries("Threat events by name", PROM, [(f"sum by (event_name) (increase(unifi_exporter_cef_events_total{{event_name=~\"Threat Detected.*\"}}[{R}]))", "{{event_name}}")], "short", stack=True, w=24, h=9)
+    d.logs("Recent threats", '{job="$job", type="cef", event_name=~"Threat Detected.*"} | line_format "{{.ips_signature}} | {{.source_ip}} to {{.destination_ip}} port {{.destination_port}}"', "Signature, risk, source and policy are in each entry.", h=9)
     d.row("DNS filter")
     d.timeseries("Blocks by category", PROM, [(f"sum by (category) (increase(unifi_exporter_dns_filter_events_total[{R}]))", "{{category}}")], "short", stack=True, w=8)
     d.top("Most blocked domains", LOKI, 'sort_desc(topk(10, sum by (dns_domain) (count_over_time({job="$job", dns_event_type!=""}[$__range]))))', "{{dns_domain}}", w=8, color=WARN)
@@ -266,9 +266,9 @@ def client_events(d):
     d.row("DHCP")
     d.top("Most active DHCP clients", LOKI,
           'sort_desc(topk(10, sum by (client_hostname) (count_over_time({job="$job", dhcp_message="DHCPACK"} |~ "(?i)$client"[$__range]))))',
-          "{{client_hostname}}", "Clients that renewed their lease most often.", w=8)
+          "{{client_hostname}}", "Clients that renewed their lease most often.", w=24)
     d.logs("Recent DHCP", '{job="$job", dhcp_message=~"DHCP.*"} |~ "(?i)$client" | line_format "{{.dhcp_message}} {{.client_ip}} {{.client_hostname}}"',
-           "Leases and requests from the gateway.", w=16, h=8)
+           "Leases and requests from the gateway.", h=8)
     d.row("Client log")
     d.logs("Client events", CEF + f', {CLIENT_EVENTS}}} |~ "(?i)$client"' + ' | json message="message" | line_format "{{.event_name}}: {{.message}}"',
            "Connections, disconnections and roams. The Client box at the top filters the log-based panels.", h=12)
@@ -304,9 +304,9 @@ def device_logs(d):
     d.row("Device and internet events from UniFi")
     d.timeseries("Events by name", PROM,
                  [(f'sum by (event_name) (increase(unifi_exporter_cef_events_total{{category=~"Internet and WAN|UniFi Devices|Software Updates"}}[{R}]))', "{{event_name}}")],
-                 "short", stack=True, bars=True, w=10, description="Internet drops, access point changes and updates reported by UniFi.")
+                 "short", stack=True, bars=True, w=24, description="Internet drops, access point changes and updates reported by UniFi.")
     d.logs("Recent device and internet events", CEF + ', category=~"Internet and WAN|UniFi Devices|Software Updates"} | json message="message" | line_format "{{.event_name}}: {{.message}}"',
-           "What UniFi said happened.", w=14, h=8)
+           "What UniFi said happened.", h=8)
     d.row("Errors and warnings log")
     d.logs("Errors and warnings", f'{{job="$job", type="generic", hostname=~"$hostname", level=~"warning|{ERRORS}"}}'
            ' | json message="message" | line_format "{{.hostname}} {{.service_name}}: {{.message}}"',
@@ -334,8 +334,8 @@ def audit():
     d.row("Log")
     d.logs("Configuration changes", CEF + f', {CHANGES}}}' + ' | json section="settings_section", entry="settings_entry", changes="settings_changes"'
            ' | line_format "{{.admin}}: {{.section}} / {{.entry}} {{.changes}}"',
-           "Each change with the setting and what it was changed to.", w=14, h=12)
-    d.logs("Sign-ins", CEF + f', {ACCESS}}}' + ' | line_format "{{.admin}} via {{.access_method}} from {{.source_ip}}"', "Who signed in, how, and from where.", w=10, h=12)
+           "Each change with the setting and what it was changed to.", h=12)
+    d.logs("Sign-ins", CEF + f', {ACCESS}}}' + ' | line_format "{{.admin}} via {{.access_method}} from {{.source_ip}}"', "Who signed in, how, and from where.", h=12)
     d.write(os.path.join(OUT, "unifi-audit.json"))
 
 
@@ -394,6 +394,28 @@ def internet():
     d.stat("Speed test", PROM, "max(unifi_speedtest_download_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "si:Mbps",
            description="Download speed of the gateway's last speed test; the upload is on the graph below. Empty until a speed test has run.",
            w=4, h=5, color="green", big=True, decimals=0, no_value="Never run")
+    d.row("Load balancing")
+    both = lambda f: f"{f('unifi_wan_receive_bytes_total')} + {f('unifi_wan_transmit_bytes_total')}"
+    moved = f"sum by (wan) ({both(lambda m: f'increase({m}[$__range])')})"
+    d.pie("Configured split", PROM, "max by (wan) (unifi_wan_load_balance_weight)", "{{wan}}",
+          "How the gateway is set to share new connections, from the weights in its settings. A failover-only connection takes no share until another one is down.", w=6, h=9)
+    d.pie("Actual split", PROM, moved, "{{wan}}",
+          "Where the traffic actually went over the selected time range, downloads and uploads together. The gateway balances connections, not bytes, so a few large transfers can tilt it.",
+          w=6, h=9, unit="decbytes")
+    share = both(lambda m: f"rate({m}[{R}])")
+    d.timeseries("Share of traffic by connection", PROM, [(f"100 * sum by (wan) ({share}) / scalar(sum({share}))", "{{wan}}")], "percent", stack=True, w=12, h=9,
+                 description="Each connection's part of all the internet traffic, over time. With 50/50 weights this should hover around half each; a connection that went down drops to zero and its share moves to the others.")
+    sh = lambda m: f"increase({m}[$__range])"
+    total = both(sh)
+    d.joined("Load balancing", PROM, [
+        dict(expr="max by (wan, mode) (unifi_wan_load_balance_mode)", name=None),
+        dict(expr="max by (wan) (unifi_wan_failover_priority)", name="Failover priority", unit="none"),
+        dict(expr="100 * max by (wan) (unifi_wan_load_balance_weight) / scalar(sum(unifi_wan_load_balance_weight))", name="Configured share", unit="percent",
+             cell="gauge", minimum=0, maximum=100),
+        dict(expr=f"100 * sum by (wan) ({total}) / scalar(sum({total}))", name="Actual share", unit="percent", cell="gauge", minimum=0, maximum=100),
+    ], "wan", labels={"mode": "Mode"},
+        description="The configured share comes from the gateway's settings; the actual share is measured over the selected time range. Failover priority 1 is used first.",
+        h=6, sort="Connection", descending=False)
     d.row("Traffic")
     d.timeseries("Download by connection", PROM, [(down, "{{wan}}")], "si:bps", stack=True, description="Received on each internet connection.")
     d.timeseries("Upload by connection", PROM, [(up, "{{wan}}")], "si:bps", stack=True, description="Sent on each internet connection.")

@@ -173,6 +173,27 @@ def test_health_and_speed_test(api):
     assert value(registry, "unifi_speedtest_last_run_timestamp_seconds") == 1_700_000_000
 
 
+def test_wan_load_balancing_settings_are_reported_per_connection(api):
+    _, unifi_api = api
+    registry = CollectorRegistry()
+    collector = unifi_api.SnapshotCollector()
+    registry.register(collector)
+    collector.update("networks", unifi_api.wan_policy({"data": [
+        {"name": "Fibre", "purpose": "wan", "wan_load_balance_type": "weighted", "wan_load_balance_weight": 50, "wan_failover_priority": 1},
+        {"name": "Cable", "purpose": "wan", "wan_load_balance_type": "weighted", "wan_load_balance_weight": 30, "wan_failover_priority": 2},
+        {"name": "Mobile", "purpose": "wan", "wan_load_balance_type": "failover-only", "wan_load_balance_weight": 50, "wan_failover_priority": 3},
+        {"name": "Cluster", "purpose": "corporate", "wan_load_balance_weight": 99, "x_passphrase": "not-a-real-secret"},
+    ]}))
+    assert value(registry, "unifi_wan_load_balance_weight", wan="Fibre") == 50
+    assert value(registry, "unifi_wan_load_balance_weight", wan="Cable") == 30
+    # a failover-only connection has a weight in the settings that the gateway does not use
+    assert value(registry, "unifi_wan_load_balance_weight", wan="Mobile") is None
+    assert value(registry, "unifi_wan_load_balance_mode", wan="Mobile", mode="failover-only") == 1
+    assert value(registry, "unifi_wan_failover_priority", wan="Mobile") == 3
+    assert value(registry, "unifi_wan_load_balance_mode", wan="Cluster", mode="failover-only") is None  # not a WAN
+    assert "not-a-real-secret" not in generate_latest(registry).decode()
+
+
 def test_a_gateway_that_never_ran_a_speed_test_reports_no_speed_test(api):
     """The API gives zeros for a speed test that never ran; as metrics they would read as a run in 1970 at 0 Mbps."""
     _, unifi_api = api
