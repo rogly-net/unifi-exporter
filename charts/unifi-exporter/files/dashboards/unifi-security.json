@@ -149,7 +149,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 0,
@@ -220,7 +224,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 4,
@@ -283,7 +291,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 8,
@@ -346,7 +358,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 12,
@@ -409,7 +425,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 16,
@@ -472,7 +492,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 20,
@@ -513,7 +537,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 25,
+            "fillOpacity": 40,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -574,7 +601,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -1060,7 +1090,7 @@
     {
       "type": "geomap",
       "title": "Where blocked flows come from",
-      "description": "Recent blocked inbound flows with a known location (the latest 1000).",
+      "description": "Recent blocked inbound flows with a known location (the latest 3000).",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
@@ -1075,7 +1105,7 @@
           "legendFormat": "{{auto}}",
           "refId": "A",
           "queryType": "range",
-          "maxLines": 1000
+          "maxLines": 3000
         }
       ],
       "transformations": [
@@ -1106,18 +1136,16 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "fixed",
-            "fixedColor": "red"
+            "mode": "palette-classic"
           }
         },
         "overrides": []
       },
       "options": {
         "view": {
-          "id": "fit",
-          "allLayers": true,
-          "lat": 20,
-          "lon": 0,
+          "id": "coords",
+          "lat": 25,
+          "lon": 10,
           "zoom": 2
         },
         "basemap": {
@@ -1136,17 +1164,21 @@
         "layers": [
           {
             "type": "markers",
-            "name": "Locations",
+            "name": "Blocked sources",
             "tooltip": true,
+            "filterData": {
+              "id": "byRefId",
+              "options": "A"
+            },
             "config": {
-              "showLegend": false,
+              "showLegend": true,
               "style": {
                 "color": {
                   "fixed": "red"
                 },
-                "opacity": 0.4,
+                "opacity": 0.55,
                 "size": {
-                  "fixed": 5,
+                  "fixed": 6,
                   "min": 2,
                   "max": 15
                 },
@@ -1550,7 +1582,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 25,
+            "fillOpacity": 40,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -1662,7 +1697,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 25,
+            "fillOpacity": 40,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {

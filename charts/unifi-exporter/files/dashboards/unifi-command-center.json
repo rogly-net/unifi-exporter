@@ -157,7 +157,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 0,
@@ -202,7 +206,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "blue"
           },
           "noValue": "0"
         },
@@ -220,7 +225,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 4,
@@ -283,7 +292,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 8,
@@ -354,7 +367,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 12,
@@ -417,7 +434,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 16,
@@ -487,7 +508,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 20,
@@ -532,7 +557,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "green"
           },
           "noValue": "0"
         },
@@ -550,7 +576,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 0,
@@ -595,7 +625,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "orange"
           },
           "noValue": "0"
         },
@@ -613,7 +644,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 4,
@@ -658,7 +693,8 @@
             ]
           },
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "purple"
           },
           "noValue": "0"
         },
@@ -676,7 +712,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 8,
@@ -739,7 +779,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 12,
@@ -802,7 +846,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 16,
@@ -869,7 +917,11 @@
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "center",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 40
+        }
       },
       "gridPos": {
         "x": 20,
@@ -923,7 +975,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 25,
+            "fillOpacity": 40,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -984,7 +1039,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 10,
+            "fillOpacity": 25,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {
@@ -1076,7 +1134,10 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
-            "fillOpacity": 25,
+            "fillOpacity": 40,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
             "showPoints": "never",
             "spanNulls": true,
             "stacking": {

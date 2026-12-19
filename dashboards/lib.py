@@ -23,12 +23,12 @@ def thresholds(*steps):
     return {"mode": "absolute", "steps": [{"color": c, "value": v} for c, v in steps]}
 
 
-def target(ds, expr, legend="", ref="A", instant=False, table=False):
+def target(ds, expr, legend="", ref="A", instant=False, table=False, max_lines=1000):
     if ds is LOKI:
         out = {"datasource": ds, "expr": expr, "legendFormat": legend, "refId": ref,
                "queryType": "instant" if instant else "range"}
         if not instant:
-            out["maxLines"] = 1000
+            out["maxLines"] = max_lines
         return out
     out = {"datasource": ds, "expr": expr, "legendFormat": legend, "refId": ref,
            "instant": instant, "range": not instant}
@@ -73,24 +73,27 @@ class Dashboard:
         self.x = 0
 
     def stat(self, title, ds, expr, unit="short", steps=None, description="", w=4, h=4, instant=True, color_mode="value",
-             legend=""):
+             legend="", color=None, big=False):
+        """color: a fixed colour for the number, as in the original dashboards; without it the thresholds colour it. big: a larger number."""
         self.place({"type": "stat", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, expr, legend, instant=instant)],
                     "fieldConfig": {"defaults": {"unit": "locale" if unit == "short" else unit, "decimals": 0 if unit == "short" else None,
                                                  "thresholds": steps or thresholds(("blue", None)),
-                                                 "color": {"mode": "thresholds"}, "noValue": "0"}, "overrides": []},
+                                                 "color": {"mode": "fixed", "fixedColor": color} if color else {"mode": "thresholds"}, "noValue": "0"},
+                                    "overrides": []},
                     "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
-                                "colorMode": color_mode, "graphMode": "none", "textMode": "auto",
-                                "justifyMode": "center", "orientation": "auto"}}, w, h)
+                                "colorMode": color_mode, "graphMode": "none", "textMode": "auto", "justifyMode": "center", "orientation": "auto",
+                                "text": {"titleSize": 15, "valueSize": 60 if big else 40}}}, w, h)
 
     def timeseries(self, title, ds, queries, unit="short", stack=False, description="", w=12, h=8, overrides=None,
-                   min_zero=True):
+                   min_zero=True, bars=False):
         """queries: [(expr, legend)]"""
         self.place({"type": "timeseries", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, e, l, ref=chr(65 + i)) for i, (e, l) in enumerate(queries)],
                     "fieldConfig": {"defaults": {"unit": unit, "color": {"mode": "palette-classic"},
                                                  "min": 0 if min_zero else None,
-                                                 "custom": {"drawStyle": "line", "lineWidth": 1, "fillOpacity": 25 if stack else 10,
+                                                 "custom": {"drawStyle": "bars" if bars else "line", "lineWidth": 1, "fillOpacity": 80 if bars else (40 if stack else 25),
+                                                            "gradientMode": "none" if bars else "opacity", "lineInterpolation": "smooth", "barAlignment": 0,
                                                             "showPoints": "never", "spanNulls": True,
                                                             "stacking": {"mode": "normal" if stack else "none", "group": "A"}}},
                                     "overrides": overrides or []},
@@ -120,10 +123,10 @@ class Dashboard:
                                                                   {"id": "min", "value": 0}]}]},
                     "options": {"showHeader": True, "footer": {"show": False}, "cellHeight": "sm"}}, w, h)
 
-    def pie(self, title, ds, expr, legend, description="", w=6, h=8):
+    def pie(self, title, ds, expr, legend, description="", w=6, h=8, overrides=None):
         self.place({"type": "piechart", "title": title, "description": description, "datasource": ds,
                     "targets": [target(ds, expr, legend, instant=True)],
-                    "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": []},
+                    "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": overrides or []},
                     "options": {"pieType": "donut", "displayLabels": [], "legend": {"displayMode": "table",
                                 "placement": "right", "showLegend": True, "values": ["value", "percent"]},
                                 "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": ds is LOKI},
@@ -161,24 +164,28 @@ class Dashboard:
                                 "enableLogDetails": True, "sortOrder": "Descending", "dedupStrategy": "none",
                                 "enableInfiniteScrolling": False}}, w, h)
 
-    def map(self, title, selector, latitude, longitude, description="", w=24, h=14, color="red"):
-        """Log lines on a map. selector ends before the JSON stage; its labels filter to lines with a location."""
-        expr = (selector + ' | json latitude="%s", longitude="%s" | latitude =~ `.+` | longitude =~ `.+`' % (latitude, longitude))
-        self.place({"type": "geomap", "title": title, "description": description, "datasource": LOKI,
-                    "targets": [target(LOKI, expr, "{{auto}}")],
+    def map(self, title, layers, description="", w=24, h=14):
+        """Log lines on a world map, one coloured layer per entry of layers: (name, selector, latitude field, longitude field, colour).
+        Each selector should end by requiring a country label, so only lines with a location are read."""
+        targets, shown = [], []
+        for i, (name, selector, latitude, longitude, color) in enumerate(layers):
+            ref = chr(65 + i)
+            expr = selector + ' | json latitude="%s", longitude="%s" | latitude =~ \x60.+\x60 | longitude =~ \x60.+\x60' % (latitude, longitude)
+            targets.append(target(LOKI, expr, "{{auto}}", ref=ref, max_lines=3000))
+            shown.append({"type": "markers", "name": name, "tooltip": True, "filterData": {"id": "byRefId", "options": ref},
+                          "config": {"showLegend": True, "style": {"color": {"fixed": color}, "opacity": 0.55,
+                                                                   "size": {"fixed": 6, "min": 2, "max": 15},
+                                                                   "symbol": {"fixed": "img/icons/marker/circle.svg", "mode": "fixed"}}}})
+        self.place({"type": "geomap", "title": title, "description": description, "datasource": LOKI, "targets": targets,
                     "transformations": [{"id": "extractFields", "options": {"delimiter": ",", "source": "labels"}},
                                         {"id": "convertFieldType", "options": {"conversions": [
                                             {"destinationType": "number", "targetField": "latitude"},
                                             {"destinationType": "number", "targetField": "longitude"}], "fields": {}}}],
-                    "fieldConfig": {"defaults": {"color": {"mode": "fixed", "fixedColor": color}}, "overrides": []},
-                    "options": {"view": {"id": "fit", "allLayers": True, "lat": 20, "lon": 0, "zoom": 2},
+                    "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": []},
+                    "options": {"view": {"id": "coords", "lat": 25, "lon": 10, "zoom": 2},
                                 "basemap": {"type": "default", "name": "Layer 0", "config": {}},
                                 "controls": {"showZoom": True, "mouseWheelZoom": False, "showAttribution": False},
-                                "tooltip": {"mode": "details"},
-                                "layers": [{"type": "markers", "name": "Locations", "tooltip": True,
-                                            "config": {"showLegend": False, "style": {"color": {"fixed": color}, "opacity": 0.4,
-                                                       "size": {"fixed": 5, "min": 2, "max": 15},
-                                                       "symbol": {"fixed": "img/icons/marker/circle.svg", "mode": "fixed"}}}}]}}, w, h)
+                                "tooltip": {"mode": "details"}, "layers": shown}}, w, h)
 
     def write(self, path):
         with open(path, "w") as file:

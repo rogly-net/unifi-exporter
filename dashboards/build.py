@@ -67,7 +67,7 @@ def command_center():
     d.row("Now")
     d.stat("Pipeline", PROM, "time() - max(unifi_exporter_last_message_timestamp_seconds)", "s",
            thresholds(("green", None), ("orange", 120), ("red", 600)), "Time since the exporter last received a log. See UniFi / Pipeline.", w=4)
-    d.stat("Flows per second", PROM, f"sum(rate({F()}[{R}]))", "ops", w=4)
+    d.stat("Flows per second", PROM, f"sum(rate({F()}[{R}]))", "ops", w=4, color="blue")
     d.stat("Blocked inbound", PROM, f'sum(increase({F(", direction=\"inbound\", action=\"deny\"")}[$__range]))', "short",
            description="Inbound flows the firewall denied, over the selected time range.", w=4)
     d.stat("Threats blocked", PROM, f'sum(increase({E("event_name=~\"Threat Detected.*\"")}[$__range]))', "short",
@@ -76,9 +76,9 @@ def command_center():
            description="Changes made in UniFi.", w=4)
     d.stat("Device errors", LOKI, 'sum(count_over_time({job="$job", type="generic", level=~"error|critical|alert|emergency"}[$__range]))', "short",
            thresholds(("green", None), ("orange", 1), ("red", 50)), "Error or worse logs from UniFi devices.", w=4)
-    d.stat("Clients connected", PROM, f'sum(increase({E("event_name=~\".*Client Connected\"")}[$__range]))', "short", w=4)
-    d.stat("Clients disconnected", PROM, f'sum(increase({E("event_name=~\".*Client Disconnected\"")}[$__range]))', "short", w=4)
-    d.stat("Clients roamed", PROM, f'sum(increase({E("event_name=~\".*Roam.*\"")}[$__range]))', "short", w=4)
+    d.stat("Clients connected", PROM, f'sum(increase({E("event_name=~\".*Client Connected\"")}[$__range]))', "short", w=4, color="green")
+    d.stat("Clients disconnected", PROM, f'sum(increase({E("event_name=~\".*Client Disconnected\"")}[$__range]))', "short", w=4, color="orange")
+    d.stat("Clients roamed", PROM, f'sum(increase({E("event_name=~\".*Roam.*\"")}[$__range]))', "short", w=4, color="purple")
     d.stat("DNS blocks", PROM, "sum(increase(unifi_exporter_dns_filter_events_total[$__range]))", "short", description="Domains blocked by the gateway's DNS filter.", w=4)
     d.stat("DHCP leases", PROM, 'sum(increase(unifi_exporter_dhcp_messages_total{message="DHCPACK"}[$__range]))', "short",
            description="Leases granted or renewed.", w=4)
@@ -123,12 +123,12 @@ def traffic():
           'protocol=~"$protocol"')
     L = lambda extra="": FW + ", type=\"flow\", " + LS + extra + "}"
     d.row("Overview")
-    d.stat("Flows", PROM, f"sum(increase({F()}[$__range]))", w=4)
-    d.stat("Permitted", PROM, f'sum(increase({F(", action=\"permit\"")}[$__range]))', w=4)
-    d.stat("Denied", PROM, f'sum(increase({F(", action=\"deny\"")}[$__range]))', w=4)
-    d.stat("Inbound", PROM, f'sum(increase({F(", direction=\"inbound\"")}[$__range]))', w=4)
-    d.stat("Outbound", PROM, f'sum(increase({F(", direction=\"outbound\"")}[$__range]))', w=4)
-    d.stat("Internal", PROM, f'sum(increase({F(", direction=\"internal\"")}[$__range]))', w=4)
+    d.stat("Flows", PROM, f"sum(increase({F()}[$__range]))", w=4, h=5, color="text", big=True)
+    d.stat("Permitted", PROM, f'sum(increase({F(", action=\"permit\"")}[$__range]))', w=4, h=5, color="green", big=True)
+    d.stat("Denied", PROM, f'sum(increase({F(", action=\"deny\"")}[$__range]))', w=4, h=5, color="red", big=True)
+    d.stat("Inbound", PROM, f'sum(increase({F(", direction=\"inbound\"")}[$__range]))', w=4, h=5, color="purple", big=True)
+    d.stat("Outbound", PROM, f'sum(increase({F(", direction=\"outbound\"")}[$__range]))', w=4, h=5, color="blue", big=True)
+    d.stat("Internal", PROM, f'sum(increase({F(", direction=\"internal\"")}[$__range]))', w=4, h=5, color="yellow", big=True)
     d.timeseries("Flows per second by direction", PROM, [(f"sum by (direction) (rate({F()}[{R}]))", "{{direction}}")], "ops", stack=True)
     d.timeseries("Flows per second by action", PROM, [(f"sum by (action) (rate({F()}[{R}]))", "{{action}}")], "ops",
                  overrides=colors({"deny": DENY, "permit": PERMIT}))
@@ -141,6 +141,10 @@ def traffic():
           "The interface the flow came in on. Bridges show as VLAN numbers.", w=6, h=9)
     d.pie("Flows by service", LOKI, f'sum by (destination_service) (count_over_time({L()} | destination_service != ""[$__range]))', "{{destination_service}}",
           "Well-known destination ports by name.", w=6, h=9)
+    d.row("Where")
+    d.map("Where flows go and come from", [("Source", L(', source_country=~".+"'), "source_latitude", "source_longitude", "purple"),
+                                          ("Destination", L(', destination_country=~".+"'), "destination_latitude", "destination_longitude", "blue")],
+          "Recent flows with a known location (the latest 3000 per layer). Purple is where they come from, blue where they go.", w=24, h=14)
     d.row("Who")
     d.top("Destination networks (outbound)", LOKI,
           f'sort_desc(topk(10, sum by (destination_organization) (count_over_time({FW}, type="flow", direction="outbound"' + '}[$__range]))))',
@@ -190,8 +194,8 @@ def security():
             f'topk(25, sum by (source_ip, source_country, source_organization) (count_over_time({BLOCKED}[$__range])))',
             {"source_ip": "Address", "source_country": "Country", "source_organization": "Network owner", "Value": "Blocked flows"},
             "The addresses the firewall blocked most in the selected time range.", w=14, h=11)
-    d.map("Where blocked flows come from", BLOCKED.replace("}", ', source_country=~".+"}'), "source_latitude", "source_longitude",
-          "Recent blocked inbound flows with a known location (the latest 1000).", w=10, h=11)
+    d.map("Where blocked flows come from", [("Blocked sources", BLOCKED.replace("}", ', source_country=~".+"}'), "source_latitude", "source_longitude", "red")],
+          "Recent blocked inbound flows with a known location (the latest 3000).", w=10, h=11)
     d.row("Reaching your network")
     d.top("Port forward hits by country", LOKI,
           f'sort_desc(topk(10, sum by (source_country) (count_over_time({FW}, type="portforward", portforward_type="DNAT"' + '}[$__range]))))',
