@@ -55,12 +55,12 @@ def pipeline():
     d.stat("ASN database age", PROM, age("unifi_exporter_asn_database_timestamp_seconds"), "s", stale, w=4)
     sel = f'namespace=~"$namespace", {P}, container="unifi-exporter"'
     d.timeseries("CPU", PROM, [(f"sum by (pod) (rate(container_cpu_usage_seconds_total{{{sel}}}[{R}]))", "{{pod}}")], "none", w=8, description="Cores in use.")
-    d.timeseries("Memory", PROM, [(f"sum by (pod) (container_memory_working_set_bytes{{{sel}}})", "{{pod}}")], "bytes", w=8)
+    d.timeseries("Memory", PROM, [(f"sum by (pod) (container_memory_working_set_bytes{{{sel}}})", "{{pod}}")], "decbytes", w=8)
     d.write(os.path.join(OUT, "unifi-pipeline.json"))
 
 
 def command_center():
-    d = Dashboard("unifi-command-center", "UniFi / Command center",
+    d = Dashboard("unifi-command-center", "UniFi / Command Center",
                   "What needs attention right now: pipeline status, traffic, security events and recent problems.", BASE, refresh="5m", time="now-1h")
     F = lambda extra="": 'unifi_exporter_flows_total{type="flow"%s}' % extra
     E = lambda extra: "unifi_exporter_cef_events_total{%s}" % extra
@@ -222,11 +222,10 @@ ERRORS = "error|critical|alert|emergency"
 LOKI_STEP = "$__auto"
 
 
-def clients():
-    d = Dashboard("unifi-clients", "UniFi / Clients & Wi-Fi", "Who is connecting, roaming and getting addresses, and how good the Wi-Fi signal is.",
-                  BASE + [textbox("client", "Client (name, address or MAC regex)")], refresh="5m", time="now-1h")
+def client_events(d):
+    """The log-based client activity, added to the Wi-Fi Quality dashboard below the API panels. Needs the $client variable."""
     E = lambda name: 'sum(increase(unifi_exporter_cef_events_total{event_name=~"%s"}[$__range]))' % name
-    d.row("Activity")
+    d.row("Client activity from the logs")
     d.stat("Wi-Fi connects", PROM, E("WiFi Client Connected|New WiFi Client Connected"), "short", w=4, h=5, color="green", big=True)
     d.stat("Wi-Fi disconnects", PROM, E("WiFi Client Disconnected"), "short", w=4, h=5, color="orange", big=True)
     d.stat("Roams", PROM, E("WiFi Client Roamed"), "short", description="A client moving from one access point to another.", w=4, h=5, color="purple", big=True)
@@ -238,7 +237,7 @@ def clients():
                  "short", stack=True, bars=True, w=16)
     d.timeseries("DHCP messages", PROM, [(f"sum by (message) (increase(unifi_exporter_dhcp_messages_total[{R}]))", "{{message}}")], "short",
                  stack=True, bars=True, w=8, description="DHCPACK is a lease granted. Many DHCPDISCOVER or DHCPNAK mean clients are struggling to get an address.")
-    d.row("Wi-Fi")
+    d.row("Where clients connect")
     JOINS = CEF + ', event_name=~"WiFi Client Connected|New WiFi Client Connected"} |~ "(?i)$client"'
     ALLWIFI = CEF + ', event_name=~"WiFi Client.*"} |~ "(?i)$client"'
     d.top("Connections by network", LOKI, f'sort_desc(topk(10, sum by (wifi_name) (count_over_time({JOINS}[$__range]))))', "{{wifi_name}}",
@@ -259,7 +258,7 @@ def clients():
           f'sort_desc(topk(10, sum by (who) (count_over_time({JOINS}'
           ' | label_format who="{{ default .client_ip (default .client_hostname .client_alias) }}"[$__range]))))', "{{who}}",
           "Clients with the most connections. A high number can mean a client that keeps dropping off.", w=6)
-    d.row("Addresses")
+    d.row("DHCP")
     d.top("Most active DHCP clients", LOKI,
           'sort_desc(topk(10, sum by (client_hostname) (count_over_time({job="$job", dhcp_message="DHCPACK"} |~ "(?i)$client"[$__range]))))',
           "{{client_hostname}}", "Clients that renewed their lease most often.", w=8)
@@ -267,17 +266,15 @@ def clients():
            "Leases and requests from the gateway.", w=16, h=8)
     d.row("Client log")
     d.logs("Client events", CEF + f', {CLIENT_EVENTS}}} |~ "(?i)$client"' + ' | json message="message" | line_format "{{.event_name}}: {{.message}}"',
-           "Connections, disconnections and roams. The box above filters them.", h=12)
-    d.write(os.path.join(OUT, "unifi-clients.json"))
+           "Connections, disconnections and roams. The Client box at the top filters the log-based panels.", h=12)
 
 
-def devices():
-    d = Dashboard("unifi-devices", "UniFi / Devices", "How the gateway, switches and access points are doing, from their own logs and UniFi events.",
-                  BASE + [label_variable("hostname", "Device"), label_variable("level", "Level")], refresh="5m", time="now-1h")
+def device_logs(d):
+    """The log-based device panels, added to the Infrastructure dashboard below the API panels. Needs the $hostname and $level variables."""
     D = '{job="$job", type="generic", hostname=~"$hostname", level=~"$level"}'
     DERR = '{job="$job", type="generic", hostname=~"$hostname", level=~"%s"}' % ERRORS
     DWARN = '{job="$job", type="generic", hostname=~"$hostname", level="warning"}'
-    d.row("Health")
+    d.row("Device logs")
     d.stat("Device logs", LOKI, f"sum(count_over_time({D}[$__range]))", "short", w=4, h=5, color="blue", big=True)
     d.stat("Errors", LOKI, f"sum(count_over_time({DERR}[$__range]))", "short", thresholds(("green", None), ("orange", 1), ("red", 50)), w=4, h=5, big=True,
            description="Error, critical, alert or emergency logs.")
@@ -292,24 +289,23 @@ def devices():
     d.timeseries("Errors and warnings by service", LOKI,
                  [(f'sum by (service_name) (count_over_time({{job="$job", type="generic", hostname=~"$hostname", level=~"warning|{ERRORS}"}}[{LOKI_STEP}]))', "{{service_name}}")],
                  "short", stack=True, bars=True)
-    d.row("Who and what")
+    d.row("Which devices and services log the most")
     d.top("Noisiest services", LOKI, f"sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({D}[$__range]))))", "{{hostname}} {{service_name}}",
           "Which service on which device logs the most.", w=8)
     d.top("Most errors", LOKI, f"sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({DERR}[$__range]))))", "{{hostname}} {{service_name}}",
           "Where the errors come from.", w=8, color=DENY)
     d.top("Most warnings", LOKI, f"sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({DWARN}[$__range]))))", "{{hostname}} {{service_name}}",
           w=8, color=WARN)
-    d.row("UniFi device and internet events")
+    d.row("Device and internet events from UniFi")
     d.timeseries("Events by name", PROM,
                  [(f'sum by (event_name) (increase(unifi_exporter_cef_events_total{{category=~"Internet and WAN|UniFi Devices|Software Updates"}}[{R}]))', "{{event_name}}")],
                  "short", stack=True, bars=True, w=10, description="Internet drops, access point changes and updates reported by UniFi.")
     d.logs("Recent device and internet events", CEF + ', category=~"Internet and WAN|UniFi Devices|Software Updates"} | json message="message" | line_format "{{.event_name}}: {{.message}}"',
            "What UniFi said happened.", w=14, h=8)
-    d.row("Device log")
+    d.row("Errors and warnings log")
     d.logs("Errors and warnings", f'{{job="$job", type="generic", hostname=~"$hostname", level=~"warning|{ERRORS}"}}'
            ' | json message="message" | line_format "{{.hostname}} {{.service_name}}: {{.message}}"',
            "Warning or worse from the devices selected above.", h=14)
-    d.write(os.path.join(OUT, "unifi-devices.json"))
 
 
 def audit():
@@ -343,7 +339,7 @@ def explorer():
     kind = {"type": "custom", "name": "type", "label": "Type", "query": ",".join(types), "multi": True, "includeAll": True, "allValue": ".*",
             "current": {"text": ["cef", "generic"], "value": ["cef", "generic"]}, "options": [],
             "description": "flow and portforward are the firewall logs, which are most of the volume; selecting them over a long range is heavy for Loki."}
-    d = Dashboard("unifi-logs", "UniFi / Log explorer", "Search every log the exporter sends. Flow and port forward logs are left out by default because there are so many.",
+    d = Dashboard("unifi-logs", "UniFi / Log Explorer", "Search every log the exporter sends. Flow and port forward logs are left out by default because there are so many.",
                   BASE + [kind, label_variable("hostname", "Device"), label_variable("service_name", "Service"), label_variable("level", "Level"),
                           textbox("search", "Search text (regex)")], refresh="5m", time="now-1h")
     S = '{job="$job", type=~"$type", hostname=~"$hostname", service_name=~"$service_name", level=~"$level"} |~ "(?i)$search"'
@@ -386,14 +382,15 @@ def internet():
            w=8, h=5, legend="{{wan}}", mappings=UP_DOWN, color_mode="background", big=True)
     d.stat("Latency", PROM, "max(unifi_internet_latency_ms)", "ms", thresholds(("green", None), ("orange", 50), ("red", 150)), "Latency to the internet as measured by the gateway.",
            w=4, h=5, big=True, spark=True, decimals=0)
-    d.stat("Download", PROM, f"sum({per_second('unifi_wan_receive_bytes_total', W)}) * 8", "bps", description="All the selected connections together.",
+    d.stat("Download", PROM, f"sum({per_second('unifi_wan_receive_bytes_total', W)}) * 8", "si:bps", description="All the selected connections together.",
            w=4, h=5, color="blue", big=True, spark=True)
-    d.stat("Upload", PROM, f"sum({per_second('unifi_wan_transmit_bytes_total', W)}) * 8", "bps", w=4, h=5, color="purple", big=True, spark=True)
-    d.stat("Speed test", PROM, "max(unifi_speedtest_download_mbps)", "Mbits", description="Download speed of the gateway's last speed test; the upload is on the graph below.",
-           w=4, h=5, color="green", big=True, decimals=0)
+    d.stat("Upload", PROM, f"sum({per_second('unifi_wan_transmit_bytes_total', W)}) * 8", "si:bps", w=4, h=5, color="purple", big=True, spark=True)
+    d.stat("Speed test", PROM, "max(unifi_speedtest_download_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "si:Mbps",
+           description="Download speed of the gateway's last speed test; the upload is on the graph below. Empty until a speed test has run.",
+           w=4, h=5, color="green", big=True, decimals=0, no_value="Never run")
     d.row("Traffic")
-    d.timeseries("Download by connection", PROM, [(down, "{{wan}}")], "bps", stack=True, description="Received on each internet connection.")
-    d.timeseries("Upload by connection", PROM, [(up, "{{wan}}")], "bps", stack=True, description="Sent on each internet connection.")
+    d.timeseries("Download by connection", PROM, [(down, "{{wan}}")], "si:bps", stack=True, description="Received on each internet connection.")
+    d.timeseries("Upload by connection", PROM, [(up, "{{wan}}")], "si:bps", stack=True, description="Sent on each internet connection.")
     d.timeseries("Latency by connection", PROM, [(f"max by (wan) (unifi_wan_latency_ms{{{W}}})", "{{wan}}"),
                                                   ("max(unifi_internet_latency_ms)", "gateway probe")], "ms", w=8,
                  description="Latency of each connection, and of the gateway's own probe to the internet.")
@@ -401,29 +398,34 @@ def internet():
                  description="How much of the time the gateway could use each connection.")
     errors = " + ".join(per_second(f"unifi_wan_{d_}_{k}_total", W) for d_ in ("receive", "transmit") for k in ("errors", "dropped"))
     d.timeseries("Errors and drops", PROM, [(f"sum by (wan) ({errors})", "{{wan}}")], "pps", w=8, description="Packets with errors or dropped on each connection.")
-    d.timeseries("Speed tests", PROM, [("max(unifi_speedtest_download_mbps)", "download"), ("max(unifi_speedtest_upload_mbps)", "upload"),
-                                       ("max(unifi_speedtest_ping_ms)", "ping (ms)")], "short", w=12,
-                 description="Results of the gateway's speed tests (megabits per second, and the ping in milliseconds).")
-    d.stat("Last speed test", PROM, "time() - max(unifi_speedtest_last_run_timestamp_seconds)", "s", thresholds(("green", None), ("orange", 86400 * 2), ("red", 86400 * 7)),
-           "How long ago the gateway last ran a speed test.", w=6, h=8, big=True, decimals=0)
+    d.timeseries("Speed tests", PROM, [("max(unifi_speedtest_download_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "download"),
+                                       ("max(unifi_speedtest_upload_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "upload"),
+                                       ("max(unifi_speedtest_ping_ms) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "ping (ms)")], "short", w=12,
+                 description="Results of the gateway's speed tests (megabits per second, and the ping in milliseconds). Empty until a speed test has run on the gateway.")
+    ran = "max(unifi_speedtest_last_run_timestamp_seconds) > 0"  # a gateway that never ran one reports 0
+    d.stat("Last speed test", PROM, f"(time() - max(unifi_speedtest_last_run_timestamp_seconds)) and on () {ran}", "s",
+           thresholds(("green", None), ("orange", 86400 * 2), ("red", 86400 * 7)),
+           "How long ago the gateway last ran a speed test. Run one from the console (Internet) to fill in the speed test panels.", w=6, h=8, big=True, decimals=0, no_value="Never run")
     d.stat("Probe drops", PROM, "max(unifi_internet_drops)", "short", GOOD, "Packets the gateway's internet probe lost.", w=6, h=8, big=True)
     d.row("Connections")
     q = lambda expr, name, **kw: dict(expr=expr, name=name, **kw)
     by = lambda metric: f"max by (wan) ({metric}{{{W}}})"
     d.joined("Connections", PROM, [
         q(by("unifi_wan_up"), "Link", mappings=UP_DOWN, cell="colour"),
-        q(by("unifi_wan_speed_mbps"), "Link speed", unit="Mbits"),
+        q(by("unifi_wan_speed_mbps"), "Link speed", unit="si:Mbps"),
         q(by("unifi_wan_latency_ms"), "Latency", unit="ms"),
         q(by("unifi_wan_availability_ratio"), "Availability", unit="percentunit", cell="gauge", minimum=0, maximum=1, steps=RATIO_LOW_IS_BAD),
-        q(down, "Download", unit="bps"), q(up, "Upload", unit="bps"),
-        q(by("unifi_wan_receive_bytes_total"), "Received", unit="bytes"), q(by("unifi_wan_transmit_bytes_total"), "Sent", unit="bytes"),
+        q(down, "Download", unit="si:bps"), q(up, "Upload", unit="si:bps"),
+        q(by("unifi_wan_receive_bytes_total"), "Received", unit="decbytes"), q(by("unifi_wan_transmit_bytes_total"), "Sent", unit="decbytes"),
     ], "wan", description="Received and sent are the totals since the gateway started counting.", h=6, sort="Connection", descending=False)
     d.write(os.path.join(OUT, "unifi-internet.json"))
 
 
 def infrastructure():
-    d = Dashboard("unifi-infrastructure", "UniFi / Infrastructure", "The gateway, switches and access points: health, load, temperatures, PoE and ports, from the UniFi API.",
-                  API_BASE + [metric_variable("device", "Device", "label_values(unifi_device_up, device)")], refresh="1m", time="now-1h")
+    d = Dashboard("unifi-infrastructure", "UniFi / Infrastructure",
+                  "The gateway, switches and access points. Current state, load, PoE and ports from the UniFi API come first; below are the devices' own logs and UniFi's device events.",
+                  BASE + [metric_variable("device", "Device (API)", "label_values(unifi_device_up, device)"),
+                          label_variable("hostname", "Device (logs)"), label_variable("level", "Log level")], refresh="1m", time="now-1h")
     V = 'device=~"$device"'
     d.row("Health")
     d.stat("Devices up", PROM, f"sum(unifi_device_up{{{V}}})", "short", w=4, h=5, color="green", big=True)
@@ -458,26 +460,29 @@ def infrastructure():
              description="Power given out by each switch as a share of what it can supply.", w=8)
     d.timeseries("PoE power by switch", PROM, [(by("unifi_device_poe_power_watts"), "{{device}}")], "watt", stack=True, w=8)
     d.top("Most power-hungry ports", PROM, f"topk(10, max by (device, name) (unifi_port_poe_power_watts{{{V}}}))", "{{device}} {{name}}", "Ports giving the most PoE power right now.",
-          unit="watt", w=8, color="purple")
+          unit="watt", w=8, color="purple", heading="Power")
     d.row("Ports")
     traffic = f"(rate(unifi_port_receive_bytes_total{{{V}}}[{R}]) + rate(unifi_port_transmit_bytes_total{{{V}}}[{R}])) * 8"
-    d.top("Busiest ports", PROM, f"topk(15, max by (device, name) ({traffic}))", "{{device}} {{name}}", "Receive and transmit together, right now.", unit="bps", w=8, h=10)
+    d.top("Busiest ports", PROM, f"topk(15, max by (device, name) ({traffic}))", "{{device}} {{name}}", "Receive and transmit together, right now.", unit="si:bps", w=8, h=10, heading="Traffic")
     errors = " + ".join(f"increase(unifi_port_{x}_total{{{V}}}[$__range])" for x in ("receive_errors", "transmit_errors", "receive_dropped", "transmit_dropped"))
     d.top("Ports with errors or drops", PROM, f"topk(10, sum by (device, name) ({errors}) > 0)", "{{device}} {{name}}", "Packets with errors or dropped over the selected time range; empty is good.",
-          w=8, h=10, color="red")
+          w=8, h=10, color="red", heading="Packets")
     d.top("Links that went down", PROM, f"topk(10, sum by (device, name) (increase(unifi_port_link_down_count_total{{{V}}}[$__range])) > 0)", "{{device}} {{name}}",
-          "Ports whose link dropped during the selected time range; a port that keeps doing this has a bad cable or device.", w=8, h=10, color="orange")
+          "Ports whose link dropped during the selected time range; a port that keeps doing this has a bad cable or device.", w=8, h=10, color="orange", heading="Times")
     d.row("Networks")
-    d.top("Clients per network", PROM, "max by (network) (unifi_network_clients)", "{{network}}", w=6)
+    d.top("Clients per network", PROM, "max by (network) (unifi_network_clients)", "{{network}}", w=6, heading="Clients")
     d.timeseries("DHCP leases", PROM, [("max by (network) (unifi_network_dhcp_leases)", "{{network}}")], "short", w=9, description="Addresses handed out on each network.")
     d.timeseries("Traffic by network", PROM, [("sum by (network) ((rate(unifi_network_receive_bytes_total[" + R + "]) + rate(unifi_network_transmit_bytes_total[" + R + "])) * 8)", "{{network}}")],
-                 "bps", stack=True, w=9, description="Traffic the gateway routes to and from each network.")
+                 "si:bps", stack=True, w=9, description="Traffic the gateway routes to and from each network.")
+    device_logs(d)
     d.write(os.path.join(OUT, "unifi-infrastructure.json"))
 
 
 def wifi():
-    d = Dashboard("unifi-wifi", "UniFi / Wi-Fi quality", "How the Wi-Fi is doing: airtime, interference, retries, client signal and experience, and the neighbours, from the UniFi API.",
-                  API_BASE + [metric_variable("ap", "Access point", "label_values(unifi_radio_channel, device)")], refresh="1m", time="now-1h")
+    d = Dashboard("unifi-wifi", "UniFi / Wi-Fi Quality",
+                  "How the Wi-Fi is doing. Airtime, interference, retries, client signal and neighbours from the UniFi API come first; below are who connects, roams and gets addresses, from the logs.",
+                  BASE + [metric_variable("ap", "Access point", "label_values(unifi_radio_channel, device)"),
+                          textbox("client", "Client in the logs (name, address or MAC regex)")], refresh="1m", time="now-1h")
     A = 'device=~"$ap"'
     d.row("Right now")
     d.stat("Wi-Fi clients", PROM, 'sum(unifi_clients{connection="wireless"})', "short", w=4, h=5, color="blue", big=True, spark=True)
@@ -518,16 +523,17 @@ def wifi():
         q(by("unifi_client_noise_dbm"), "Noise", unit="dBm"),
         q(by("unifi_client_satisfaction_ratio"), "Experience", unit="percentunit", cell="gauge", minimum=0, maximum=1, steps=RATIO_LOW_IS_BAD),
         q(by("unifi_client_tx_retries_ratio"), "Retries", unit="percentunit"),
-        q(by("unifi_client_receive_rate_bps"), "Link rate down", unit="bps"),
-        q(by("unifi_client_transmit_rate_bps"), "Link rate up", unit="bps"),
+        q(by("unifi_client_receive_rate_bps"), "Link rate down", unit="si:bps"),
+        q(by("unifi_client_transmit_rate_bps"), "Link rate up", unit="si:bps"),
         q(by("unifi_client_uptime_seconds"), "Connected for", unit="s"),
     ], "mac", labels={"client": "Client", "ap": "Access point", "ssid": "Wi-Fi network", "radio": "Radio"},
         description="Weakest signal first. Link rates are what the two ends negotiated, not what is being used.", h=12, sort="Signal", descending=False)
     d.row("Neighbours")
     d.top("Other access points by channel", PROM, "sum by (band, channel) (unifi_neighbor_access_points)", "{{band}} {{channel}}",
-          "Networks that are not yours but that your access points can hear, by band and channel. Compare with the channels your radios use above.", w=12, h=9, color="orange")
+          "Networks that are not yours but that your access points can hear, by band and channel. Compare with the channels your radios use above.", w=12, h=9, color="orange", heading="Access points")
     d.top("Strongest neighbour by channel", PROM, "max by (band, channel) (unifi_neighbor_strongest_signal_dbm)", "{{band}} {{channel}}",
-          "The loudest other network on each channel, in dBm; closer to 0 is louder and interferes more.", unit="dBm", w=12, h=9, color="red")
+          "The loudest other network on each channel, in dBm; closer to 0 is louder and interferes more.", unit="dBm", w=12, h=9, color="red", heading="Signal")
+    client_events(d)
     d.write(os.path.join(OUT, "unifi-wifi.json"))
 
 
@@ -537,29 +543,29 @@ def applications():
     d.row("Over the window")
     d.stat("Window", PROM, "max(unifi_dpi_window_seconds)", "s", description="The period the console's statistics cover. They are totals over this window, ending now, so they rise and fall as it moves.",
            w=4, h=5, color="text", big=True, decimals=0)
-    d.stat("Traffic", PROM, "sum(unifi_dpi_application_bytes)", "bytes", description="Traffic of the 20 busiest applications in the window.", w=4, h=5, color="blue", big=True, decimals=1)
+    d.stat("Traffic", PROM, "sum(unifi_dpi_application_bytes)", "decbytes", description="Traffic of the 20 busiest applications in the window.", w=4, h=5, color="blue", big=True, decimals=1)
     d.stat("Flows allowed", PROM, "sum(unifi_flows_allowed)", "short", w=4, h=5, color="green", big=True)
     d.stat("Flows blocked", PROM, "sum(unifi_flows_blocked)", "short", thresholds(("green", None), ("orange", 1)), w=4, h=5, big=True)
     d.stat("Countries", PROM, "count(unifi_flows_by_country)", "short", "Countries that traffic went to or came from.", w=4, h=5, color="purple", big=True)
-    d.stat("Busiest application", PROM, "topk(1, max by (application) (unifi_dpi_application_bytes))", "bytes", description="The application with the most traffic.",
+    d.stat("Busiest application", PROM, "topk(1, max by (application) (unifi_dpi_application_bytes))", "decbytes", description="The application with the most traffic.",
            w=4, h=5, color="orange", big=True, legend="{{application}}", decimals=1)
     d.row("Applications")
     d.top("Top applications", PROM, "topk(20, max by (application, category) (unifi_dpi_application_bytes))", "{{application}} {{category}}",
-          "Traffic in the window. SSL/TLS is encrypted traffic the console could not tell apart, often most of it.", unit="bytes", w=14, h=12)
-    d.pie("Traffic by category", PROM, "sum by (category) (unifi_dpi_application_bytes)", "{{category}}", "Of the 20 busiest applications.", w=10, h=12, unit="bytes")
-    d.timeseries("Busiest applications over time", PROM, [("topk(8, max by (application) (unifi_dpi_application_bytes))", "{{application}}")], "bytes", w=24,
+          "Traffic in the window. SSL/TLS is encrypted traffic the console could not tell apart, often most of it.", unit="decbytes", w=14, h=12, heading="Traffic")
+    d.pie("Traffic by category", PROM, "sum by (category) (unifi_dpi_application_bytes)", "{{category}}", "Of the 20 busiest applications.", w=10, h=12, unit="decbytes")
+    d.timeseries("Busiest applications over time", PROM, [("topk(8, max by (application) (unifi_dpi_application_bytes))", "{{application}}")], "decbytes", w=24,
                  description="Each line is the traffic in the window ending at that moment, so it shows which applications are growing, not traffic per minute.")
     d.row("Where to")
-    d.top("Flows by country", PROM, "topk(15, max by (country) (unifi_flows_by_country))", "{{country}}", "Connections in the window, by the country at the other end.", w=8, h=10)
-    d.top("Blocked by country", PROM, "topk(15, max by (country) (unifi_flows_blocked_by_country))", "{{country}}", "Connections the firewall blocked, by country.", w=8, h=10, color="red")
-    d.top("Busiest clients", PROM, "topk(15, max by (client) (unifi_dpi_client_flows))", "{{client}}", "Clients with the most connections in the window.", w=8, h=10, color="purple")
+    d.top("Flows by country", PROM, "topk(15, max by (country) (unifi_flows_by_country))", "{{country}}", "Connections in the window, by the country at the other end.", w=8, h=10, heading="Flows")
+    d.top("Blocked by country", PROM, "topk(15, max by (country) (unifi_flows_blocked_by_country))", "{{country}}", "Connections the firewall blocked, by country.", w=8, h=10, color="red", heading="Flows")
+    d.top("Busiest clients", PROM, "topk(15, max by (client) (unifi_dpi_client_flows))", "{{client}}", "Clients with the most connections in the window.", w=8, h=10, color="purple", heading="Flows")
     d.row("Blocked")
-    d.top("Blocked by policy", PROM, "topk(15, max by (policy, type) (unifi_flows_blocked_by_policy))", "{{policy}} {{type}}", "Which firewall or security policy blocked the most.", w=12, h=9, color="red")
+    d.top("Blocked by policy", PROM, "topk(15, max by (policy, type) (unifi_flows_blocked_by_policy))", "{{policy}} {{type}}", "Which firewall or security policy blocked the most.", w=12, h=9, color="red", heading="Flows")
     d.pie("Blocked by risk", PROM, "sum by (risk) (unifi_flows_blocked)", "{{risk}}", w=6, h=9)
     d.pie("Allowed by risk", PROM, "sum by (risk) (unifi_flows_allowed)", "{{risk}}", w=6, h=9)
     d.write(os.path.join(OUT, "unifi-applications.json"))
 
 
 if __name__ == "__main__":
-    for build in (pipeline, command_center, traffic, security, clients, devices, audit, explorer, internet, infrastructure, wifi, applications):
+    for build in (pipeline, command_center, traffic, security, audit, explorer, internet, infrastructure, wifi, applications):
         build()

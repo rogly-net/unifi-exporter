@@ -173,6 +173,20 @@ def test_health_and_speed_test(api):
     assert value(registry, "unifi_speedtest_last_run_timestamp_seconds") == 1_700_000_000
 
 
+def test_a_gateway_that_never_ran_a_speed_test_reports_no_speed_test(api):
+    """The API gives zeros for a speed test that never ran; as metrics they would read as a run in 1970 at 0 Mbps."""
+    _, unifi_api = api
+    registry = CollectorRegistry()
+    collector = unifi_api.SnapshotCollector()
+    registry.register(collector)
+    collector.update("health", unifi_api.health({"data": [
+        {"subsystem": "www", "status": "ok", "latency": 7, "speedtest_lastrun": 0, "speedtest_ping": 0,
+         "xput_down": 0.0, "xput_up": 0.0}]}))
+    assert value(registry, "unifi_internet_latency_ms") == 7  # the rest of the internet health is still reported
+    for metric in ("download_mbps", "upload_mbps", "ping_ms", "last_run_timestamp_seconds"):
+        assert value(registry, f"unifi_speedtest_{metric}") is None
+
+
 def test_traffic_statistics_use_application_names(api):
     _, unifi_api = api
     registry = CollectorRegistry()

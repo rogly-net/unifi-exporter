@@ -112,16 +112,18 @@ def health(response):
             out.add("unifi_subsystem_devices", "Devices of a subsystem, by state",
                     {"subsystem": name, "state": state}, item.get(f"num_{state}"))
         if name == "www":
+            ran = (num(item.get("speedtest_lastrun")) or 0) > 0  # a gateway that never ran one reports zeros, not "never"
             out.add("unifi_internet_latency_ms", "Latency to the internet as measured by the gateway", {},
                     item.get("latency"))
             out.add("unifi_internet_drops", "Internet probe drops reported by the gateway", {}, item.get("drops"))
             out.add("unifi_internet_uptime_seconds", "Internet connection uptime", {}, item.get("uptime"))
-            out.add("unifi_speedtest_download_mbps", "Download speed of the last speed test", {},
-                    item.get("xput_down"))
-            out.add("unifi_speedtest_upload_mbps", "Upload speed of the last speed test", {}, item.get("xput_up"))
-            out.add("unifi_speedtest_ping_ms", "Ping time of the last speed test", {}, item.get("speedtest_ping"))
-            out.add("unifi_speedtest_last_run_timestamp_seconds", "When the last speed test ran", {},
-                    seconds(item.get("speedtest_lastrun")))
+            if ran:  # otherwise there is no result to report, and a zero would read as a time in 1970
+                out.add("unifi_speedtest_download_mbps", "Download speed of the last speed test", {},
+                        item.get("xput_down"))
+                out.add("unifi_speedtest_upload_mbps", "Upload speed of the last speed test", {}, item.get("xput_up"))
+                out.add("unifi_speedtest_ping_ms", "Ping time of the last speed test", {}, item.get("speedtest_ping"))
+                out.add("unifi_speedtest_last_run_timestamp_seconds", "When the last speed test ran", {},
+                        seconds(item.get("speedtest_lastrun")))
     return out
 
 

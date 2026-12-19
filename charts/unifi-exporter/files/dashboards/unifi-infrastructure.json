@@ -1,7 +1,7 @@
 {
   "uid": "unifi-infrastructure",
   "title": "UniFi / Infrastructure",
-  "description": "The gateway, switches and access points: health, load, temperatures, PoE and ports, from the UniFi API.",
+  "description": "The gateway, switches and access points. Current state, load, PoE and ports from the UniFi API come first; below are the devices' own logs and UniFi's device events.",
   "tags": [
     "unifi"
   ],
@@ -50,6 +50,17 @@
     "list": [
       {
         "type": "datasource",
+        "name": "datasource",
+        "label": "Loki",
+        "query": "loki",
+        "refresh": 1,
+        "hide": 0,
+        "current": {},
+        "options": [],
+        "regex": ""
+      },
+      {
+        "type": "datasource",
         "name": "metrics",
         "label": "Metrics",
         "query": "prometheus",
@@ -60,9 +71,19 @@
         "regex": ""
       },
       {
+        "type": "constant",
+        "name": "job",
+        "query": "unifi-exporter",
+        "hide": 2,
+        "current": {
+          "text": "unifi-exporter",
+          "value": "unifi-exporter"
+        }
+      },
+      {
         "type": "query",
         "name": "device",
-        "label": "Device",
+        "label": "Device (API)",
         "datasource": {
           "type": "prometheus",
           "uid": "${metrics}"
@@ -73,6 +94,56 @@
           "refId": "v"
         },
         "definition": "label_values(unifi_device_up, device)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "hostname",
+        "label": "Device (logs)",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "label": "hostname",
+          "refId": "v",
+          "stream": "{job=\"$job\"}",
+          "type": 1
+        },
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "level",
+        "label": "Log level",
+        "datasource": {
+          "type": "loki",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "label": "level",
+          "refId": "v",
+          "stream": "{job=\"$job\"}",
+          "type": 1
+        },
         "refresh": 2,
         "includeAll": true,
         "allValue": ".*",
@@ -1450,7 +1521,7 @@
             "renameByName": {
               "device": "Device",
               "name": "Port",
-              "Value": "Count"
+              "Value": "Power"
             },
             "indexByName": {
               "device": 0,
@@ -1464,7 +1535,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Power",
                 "desc": true
               }
             ]
@@ -1486,7 +1557,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Power"
             },
             "properties": [
               {
@@ -1575,7 +1646,7 @@
             "renameByName": {
               "device": "Device",
               "name": "Port",
-              "Value": "Count"
+              "Value": "Traffic"
             },
             "indexByName": {
               "device": 0,
@@ -1589,7 +1660,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Traffic",
                 "desc": true
               }
             ]
@@ -1598,7 +1669,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bps",
+          "unit": "si:bps",
           "custom": {
             "align": "auto",
             "cellOptions": {
@@ -1611,7 +1682,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Traffic"
             },
             "properties": [
               {
@@ -1687,7 +1758,7 @@
             "renameByName": {
               "device": "Device",
               "name": "Port",
-              "Value": "Count"
+              "Value": "Packets"
             },
             "indexByName": {
               "device": 0,
@@ -1701,7 +1772,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Packets",
                 "desc": true
               }
             ]
@@ -1723,7 +1794,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Packets"
             },
             "properties": [
               {
@@ -1799,7 +1870,7 @@
             "renameByName": {
               "device": "Device",
               "name": "Port",
-              "Value": "Count"
+              "Value": "Times"
             },
             "indexByName": {
               "device": 0,
@@ -1813,7 +1884,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Times",
                 "desc": true
               }
             ]
@@ -1835,7 +1906,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Times"
             },
             "properties": [
               {
@@ -1923,7 +1994,7 @@
             },
             "renameByName": {
               "network": "Network",
-              "Value": "Count"
+              "Value": "Clients"
             },
             "indexByName": {
               "network": 0,
@@ -1936,7 +2007,7 @@
           "options": {
             "sort": [
               {
-                "field": "Count",
+                "field": "Clients",
                 "desc": true
               }
             ]
@@ -1958,7 +2029,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Count"
+              "options": "Clients"
             },
             "properties": [
               {
@@ -2085,7 +2156,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "bps",
+          "unit": "si:bps",
           "color": {
             "mode": "palette-classic"
           },
@@ -2125,6 +2196,1070 @@
         "h": 8
       },
       "id": 27
+    },
+    {
+      "type": "row",
+      "title": "Device logs",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 63,
+        "w": 24,
+        "h": 1
+      },
+      "id": 28
+    },
+    {
+      "type": "stat",
+      "title": "Device logs",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=~\"$level\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 4,
+        "h": 5
+      },
+      "id": 29
+    },
+    {
+      "type": "stat",
+      "title": "Errors",
+      "description": "Error, critical, alert or emergency logs.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=~\"error|critical|alert|emergency\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 64,
+        "w": 4,
+        "h": 5
+      },
+      "id": 30
+    },
+    {
+      "type": "stat",
+      "title": "Warnings",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(count_over_time({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=\"warning\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 64,
+        "w": 4,
+        "h": 5
+      },
+      "id": 31
+    },
+    {
+      "type": "stat",
+      "title": "Devices reporting",
+      "description": "Devices that sent a log in the selected range.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (hostname) (count_over_time({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=~\"$level\"}[$__range])))",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 64,
+        "w": 4,
+        "h": 5
+      },
+      "id": 32
+    },
+    {
+      "type": "stat",
+      "title": "Internet outages",
+      "description": "Internet down or disconnection events from UniFi.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum(increase(unifi_exporter_cef_events_total{event_name=~\"Internet Down|Temporary Internet Disconnection|Multiple Internet Disconnections\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 64,
+        "w": 4,
+        "h": 5
+      },
+      "id": 33
+    },
+    {
+      "type": "stat",
+      "title": "Channel changes",
+      "description": "Access points moving to another channel.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum(increase(unifi_exporter_cef_events_total{event_name=\"AP Channel Change\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 15,
+          "valueSize": 60
+        }
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 64,
+        "w": 4,
+        "h": 5
+      },
+      "id": 34
+    },
+    {
+      "type": "timeseries",
+      "title": "Logs per second by device",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (hostname) (rate({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=~\"$level\"}[$__auto]))",
+          "legendFormat": "{{hostname}}",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 1000
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 12,
+        "h": 8
+      },
+      "id": 35
+    },
+    {
+      "type": "timeseries",
+      "title": "Errors and warnings by service",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (service_name) (count_over_time({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=~\"warning|error|critical|alert|emergency\"}[$__auto]))",
+          "legendFormat": "{{service_name}}",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 1000
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 69,
+        "w": 12,
+        "h": 8
+      },
+      "id": 36
+    },
+    {
+      "type": "row",
+      "title": "Which devices and services log the most",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 77,
+        "w": 24,
+        "h": 1
+      },
+      "id": 37
+    },
+    {
+      "type": "table",
+      "title": "Noisiest services",
+      "description": "Which service on which device logs the most.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=~\"$level\"}[$__range]))))",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "hostname": "Device",
+              "service_name": "Service",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "hostname": 0,
+              "service_name": 1,
+              "Value #A": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 8,
+        "h": 8
+      },
+      "id": 38
+    },
+    {
+      "type": "table",
+      "title": "Most errors",
+      "description": "Where the errors come from.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=~\"error|critical|alert|emergency\"}[$__range]))))",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "hostname": "Device",
+              "service_name": "Service",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "hostname": 0,
+              "service_name": 1,
+              "Value #A": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 78,
+        "w": 8,
+        "h": 8
+      },
+      "id": 39
+    },
+    {
+      "type": "table",
+      "title": "Most warnings",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sort_desc(topk(10, sum by (hostname, service_name) (count_over_time({job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=\"warning\"}[$__range]))))",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "instant"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "hostname": "Device",
+              "service_name": "Service",
+              "Value #A": "Count"
+            },
+            "indexByName": {
+              "hostname": 0,
+              "service_name": 1,
+              "Value #A": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Count",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "noValue": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 78,
+        "w": 8,
+        "h": 8
+      },
+      "id": 40
+    },
+    {
+      "type": "row",
+      "title": "Device and internet events from UniFi",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 86,
+        "w": 24,
+        "h": 1
+      },
+      "id": 41
+    },
+    {
+      "type": "timeseries",
+      "title": "Events by name",
+      "description": "Internet drops, access point changes and updates reported by UniFi.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (event_name) (increase(unifi_exporter_cef_events_total{category=~\"Internet and WAN|UniFi Devices|Software Updates\"}[$__rate_interval]))",
+          "legendFormat": "{{event_name}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 87,
+        "w": 10,
+        "h": 8
+      },
+      "id": 42
+    },
+    {
+      "type": "logs",
+      "title": "Recent device and internet events",
+      "description": "What UniFi said happened.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{job=\"$job\", type=\"cef\", category=~\"Internet and WAN|UniFi Devices|Software Updates\"} | json message=\"message\" | line_format \"{{.event_name}}: {{.message}}\"",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 1000
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "enableInfiniteScrolling": false
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 87,
+        "w": 14,
+        "h": 8
+      },
+      "id": 43
+    },
+    {
+      "type": "row",
+      "title": "Errors and warnings log",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 95,
+        "w": 24,
+        "h": 1
+      },
+      "id": 44
+    },
+    {
+      "type": "logs",
+      "title": "Errors and warnings",
+      "description": "Warning or worse from the devices selected above.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "{job=\"$job\", type=\"generic\", hostname=~\"$hostname\", level=~\"warning|error|critical|alert|emergency\"} | json message=\"message\" | line_format \"{{.hostname}} {{.service_name}}: {{.message}}\"",
+          "legendFormat": "",
+          "refId": "A",
+          "queryType": "range",
+          "maxLines": 1000
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none",
+        "enableInfiniteScrolling": false
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 96,
+        "w": 24,
+        "h": 14
+      },
+      "id": 45
     }
   ]
 }
