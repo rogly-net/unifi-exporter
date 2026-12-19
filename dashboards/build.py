@@ -18,8 +18,8 @@ def pipeline():
                           metric_variable("pod", "Pod", 'label_values(unifi_exporter_queue_messages{namespace=~"$namespace"}, pod)')])
     P = 'pod=~"$pod"'
     d.row("Status")
-    d.stat("Last log received", PROM, f"time() - max(unifi_exporter_last_message_timestamp_seconds{{{P}}})", "s",
-           thresholds(("green", None), ("orange", 120), ("red", 600)), "Time since the exporter last received any log.", w=4)
+    d.stat("Last log received", PROM, f"min(unifi_exporter_last_message_age_seconds{{{P}}})", "s",
+           thresholds(("green", None), ("orange", 120), ("red", 600)), "Seconds between the last log and the latest scrape, for the busiest pod. The exporter works it out at the scrape, so the scrape interval does not add to it.", w=4)
     d.stat("Logs per second", PROM, f"sum(rate(unifi_exporter_messages_total{{{P}}}[{R}]))", "ops", description="Logs received, all types.", w=4)
     d.stat("Parse failures", PROM, f'sum(increase(unifi_exporter_messages_total{{result="failed",{P}}}[$__range]))', "short", GOOD,
            "Messages the exporter could not parse, over the selected time range.", w=4)
@@ -65,8 +65,8 @@ def command_center():
     F = lambda extra="": 'unifi_exporter_flows_total{type="flow"%s}' % extra
     E = lambda extra: "unifi_exporter_cef_events_total{%s}" % extra
     d.row("Now")
-    d.stat("Pipeline", PROM, "time() - max(unifi_exporter_last_message_timestamp_seconds)", "s",
-           thresholds(("green", None), ("orange", 120), ("red", 600)), "Time since the exporter last received a log. See UniFi / Pipeline.", w=4)
+    d.stat("Pipeline", PROM, "min(unifi_exporter_last_message_age_seconds)", "s",
+           thresholds(("green", None), ("orange", 120), ("red", 600)), "Time between the last log and the latest scrape, for the busiest pod. See UniFi / Pipeline.", w=4)
     d.stat("Flows per second", PROM, f"sum(rate({F()}[{R}]))", "ops", w=4, color="blue")
     d.stat("Blocked inbound", PROM, f'sum(increase({F(", direction=\"inbound\", action=\"deny\"")}[$__range]))', "short",
            description="Inbound flows the firewall denied, over the selected time range.", w=4)

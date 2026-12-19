@@ -149,7 +149,7 @@
     {
       "type": "stat",
       "title": "Last log received",
-      "description": "Time since the exporter last received any log.",
+      "description": "Seconds between the last log and the latest scrape, for the busiest pod. The exporter works it out at the scrape, so the scrape interval does not add to it.",
       "datasource": {
         "type": "prometheus",
         "uid": "${metrics}"
@@ -160,7 +160,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "time() - max(unifi_exporter_last_message_timestamp_seconds{pod=~\"$pod\"})",
+          "expr": "min(unifi_exporter_last_message_age_seconds{pod=~\"$pod\"})",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
