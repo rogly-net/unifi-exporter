@@ -71,6 +71,7 @@ class Poller:
                               registry=self.registry)
         self.networks = {}
         self.device_names = {}
+        self.speedtests = {}  # the last speed test seen on each connection
         self.applications = {}
         self.categories = {}
         # name: (seconds between polls, function)
@@ -102,7 +103,7 @@ class Poller:
     def device_list(self):
         response = self.classic("stat/device")
         self.device_names = {d.get("mac"): d.get("name") or d.get("mac") for d in unifi_api.data(response)}
-        return unifi_api.devices(response, self.networks)
+        return unifi_api.devices(response, self.networks, self.speedtests)
 
     def client_list(self):
         return unifi_api.clients(self.classic("stat/sta"), self.device_names, self.networks, self.per_client)

@@ -387,13 +387,10 @@ def internet():
     d.stat("Connections", PROM, f"max by (wan) (unifi_wan_up{{{W}}})", "short", description="Whether each internet connection has a link.",
            w=8, h=5, legend="{{wan}}", mappings=UP_DOWN, color_mode="background", big=True)
     d.stat("Latency", PROM, "max(unifi_internet_latency_ms)", "ms", thresholds(("green", None), ("orange", 50), ("red", 150)), "Latency to the internet as measured by the gateway.",
-           w=4, h=5, big=True, spark=True, decimals=0)
+           w=6, h=5, big=True, spark=True, decimals=0)
     d.stat("Download", PROM, f"sum({per_second('unifi_wan_receive_bytes_total', W)}) * 8", "si:bps", description="All the selected connections together.",
-           w=4, h=5, color="blue", big=True, spark=True)
-    d.stat("Upload", PROM, f"sum({per_second('unifi_wan_transmit_bytes_total', W)}) * 8", "si:bps", w=4, h=5, color="purple", big=True, spark=True)
-    d.stat("Speed test", PROM, "max(unifi_speedtest_download_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "si:Mbps",
-           description="Download speed of the gateway's last speed test; the upload is on the graph below. Empty until a speed test has run.",
-           w=4, h=5, color="green", big=True, decimals=0, no_value="Never run")
+           w=5, h=5, color="blue", big=True, spark=True)
+    d.stat("Upload", PROM, f"sum({per_second('unifi_wan_transmit_bytes_total', W)}) * 8", "si:bps", w=5, h=5, color="purple", big=True, spark=True)
     d.row("Load balancing")
     both = lambda f: f"{f('unifi_wan_receive_bytes_total')} + {f('unifi_wan_transmit_bytes_total')}"
     moved = f"sum by (wan) ({both(lambda m: f'increase({m}[$__range])')})"
@@ -426,15 +423,24 @@ def internet():
                  description="How much of the time the gateway could use each connection.")
     errors = " + ".join(per_second(f"unifi_wan_{d_}_{k}_total", W) for d_ in ("receive", "transmit") for k in ("errors", "dropped"))
     d.timeseries("Errors and drops", PROM, [(f"sum by (wan) ({errors})", "{{wan}}")], "pps", w=8, description="Packets with errors or dropped on each connection.")
-    d.timeseries("Speed tests", PROM, [("max(unifi_speedtest_download_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "download"),
-                                       ("max(unifi_speedtest_upload_mbps) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "upload"),
-                                       ("max(unifi_speedtest_ping_ms) and on () max(unifi_speedtest_last_run_timestamp_seconds) > 0", "ping (ms)")], "short", w=12,
-                 description="Results of the gateway's speed tests (megabits per second, and the ping in milliseconds). Empty until a speed test has run on the gateway.")
-    ran = "max(unifi_speedtest_last_run_timestamp_seconds) > 0"  # a gateway that never ran one reports 0
-    d.stat("Last speed test", PROM, f"(time() - max(unifi_speedtest_last_run_timestamp_seconds)) and on () {ran}", "s",
-           thresholds(("green", None), ("orange", 86400 * 2), ("red", 86400 * 7)),
-           "How long ago the gateway last ran a speed test. Run one from the console (Internet) to fill in the speed test panels.", w=6, h=8, big=True, decimals=0, no_value="Never run")
-    d.stat("Probe drops", PROM, "max(unifi_internet_drops)", "short", GOOD, "Packets the gateway's internet probe lost.", w=6, h=8, big=True)
+    d.row("Speed tests")
+    seen = lambda metric: f'max by (wan) (last_over_time({metric}{{wan!=""}}[30d]))'  # older versions reported them without a connection
+    d.joined("Last speed test by connection", PROM, [
+        dict(expr="max by (wan) (unifi_wan_up)", name=None),
+        dict(expr=seen("unifi_speedtest_download_mbps"), name="Download", unit="si:Mbps"),
+        dict(expr=seen("unifi_speedtest_upload_mbps"), name="Upload", unit="si:Mbps"),
+        dict(expr=seen("unifi_speedtest_ping_ms"), name="Ping", unit="ms"),
+        dict(expr="time() - " + seen("unifi_speedtest_last_run_timestamp_seconds"), name="Ran", unit="s", cell="colour",
+             steps=thresholds(("green", None), ("orange", 86400 * 14), ("red", 86400 * 60))),
+    ], "wan", description="The last result for each connection. The gateway only keeps its latest test, so the poller remembers the others; "
+                          "a connection with no result has not been tested since the poller started recording. An upload that failed is left blank. "
+                          "Run a test on a connection from the console (Internet) to update its row.",
+        w=18, h=6, sort="Connection", descending=False)
+    d.stat("Probe drops", PROM, "max(unifi_internet_drops)", "short", GOOD, "Packets the gateway's internet probe lost.", w=6, h=6, big=True)
+    d.timeseries("Download speed tests", PROM, [("max by (wan) (unifi_speedtest_download_mbps)", "{{wan}}")], "si:Mbps", w=12,
+                 description="Each connection's last download test result over time; a step is a new test.")
+    d.timeseries("Upload speed tests", PROM, [("max by (wan) (unifi_speedtest_upload_mbps)", "{{wan}}")], "si:Mbps", w=12,
+                 description="Each connection's last upload test result over time; a step is a new test.")
     d.row("Connections")
     q = lambda expr, name, **kw: dict(expr=expr, name=name, **kw)
     by = lambda metric: f"max by (wan) ({metric}{{{W}}})"
