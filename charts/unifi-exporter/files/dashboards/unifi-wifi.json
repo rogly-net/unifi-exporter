@@ -707,6 +707,7 @@
           "options": {
             "excludeByName": {
               "Time": true,
+              "radio_key": true,
               "Time 1": true,
               "Time 2": true,
               "Time 3": true,

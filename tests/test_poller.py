@@ -461,3 +461,15 @@ def test_the_poller_will_not_start_without_a_key(api, monkeypatch):
     monkeypatch.setenv("UNIFI_URL", "https://192.0.2.1")
     with pytest.raises(SystemExit):
         poller.main()
+
+
+@pytest.mark.parametrize("setting, expected", [
+    ("informational", "INFO"), ("INFORMATIONAL", "INFO"), ("info", "INFO"), ("debug", "DEBUG"), ("warning", "WARNING"),
+    ("error", "ERROR"), ("critical", "CRITICAL"), ("", "INFO"), (None, "INFO"), ("nonsense", "INFO"),
+])
+def test_log_level_accepts_the_exporters_spelling(api, setting, expected):
+    """The image sets LOG_LEVEL=informational, which Python's logging refuses; the poller must start with it."""
+    poller, _ = api
+    import logging
+
+    assert logging.getLevelName(poller.log_level(setting)) == getattr(logging, expected)

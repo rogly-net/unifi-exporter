@@ -568,7 +568,7 @@ def wifi():
         q(key("unifi_radio_tx_retries_ratio"), "Retries", unit="percentunit"),
         q(key("unifi_radio_satisfaction_ratio"), "Satisfaction", unit="percentunit", cell="gauge", minimum=0, maximum=1, steps=RATIO_LOW_IS_BAD),
         q(key("unifi_radio_clients"), "Clients"),
-    ], "radio_key", labels={"device": "Access point", "radio": "Radio"}, description="One row per radio. The radio is ng (2.4 GHz), na (5 GHz) or 6e (6 GHz).",
+    ], "radio_key", labels={"device": "Access point", "radio": "Radio"}, show_key=False, description="One row per radio. The radio is ng (2.4 GHz), na (5 GHz) or 6e (6 GHz).",
         h=7, sort="Access point", descending=False)
     d.timeseries("Airtime in use", PROM, [(f"max by (device, radio) (unifi_radio_utilization_ratio{{{A}}})", "{{device}} {{radio}}")], "percentunit", w=8,
                  description="The share of airtime each radio sees in use, its own traffic and everyone else's. Near the top there is no room left.")
@@ -617,9 +617,9 @@ def applications():
     d.stat("Window", PROM, "max(unifi_dpi_window_seconds)", "s", description="The period the console's statistics cover. They are totals over this window, ending now, so they rise and fall as it moves.",
            w=4, h=5, color="text", big=True, decimals=0)
     d.stat("Traffic", PROM, "sum(unifi_dpi_application_bytes)", "decbytes", description="Traffic of the 20 busiest applications in the window.", w=4, h=5, color="blue", big=True, decimals=1)
-    d.stat("Flows allowed", PROM, "sum(unifi_flows_allowed)", "short", w=4, h=5, color="green", big=True)
-    d.stat("Flows blocked", PROM, "sum(unifi_flows_blocked)", "short", thresholds(("green", None), ("orange", 1)), w=4, h=5, big=True)
-    d.stat("Countries", PROM, "count(unifi_flows_by_country)", "short", "Countries that traffic went to or came from.", w=4, h=5, color="purple", big=True)
+    d.stat("Flows allowed", PROM, "sum(unifi_flows_allowed)", "short", w=4, h=5, color="green")
+    d.stat("Flows blocked", PROM, "sum(unifi_flows_blocked)", "short", thresholds(("green", None), ("orange", 1)), w=4, h=5)
+    d.stat("Countries", PROM, "count(unifi_flows_by_country)", "short", description="Countries that traffic went to or came from.", w=4, h=5, color="purple", big=True)
     d.stat("Busiest application", PROM, "topk(1, max by (application) (unifi_dpi_application_bytes))", "decbytes", description="The application with the most traffic.",
            w=4, h=5, color="orange", big=True, legend="{{application}}", decimals=1)
     d.row("Applications")
