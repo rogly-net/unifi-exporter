@@ -1193,7 +1193,7 @@
           "zoom": 2
         },
         "basemap": {
-          "type": "default",
+          "type": "osm-standard",
           "name": "Layer 0",
           "config": {}
         },

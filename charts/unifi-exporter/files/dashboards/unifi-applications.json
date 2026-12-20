@@ -268,7 +268,7 @@
         "orientation": "auto",
         "text": {
           "titleSize": 15,
-          "valueSize": 60
+          "valueSize": 40
         }
       },
       "gridPos": {
@@ -339,7 +339,7 @@
         "orientation": "auto",
         "text": {
           "titleSize": 15,
-          "valueSize": 60
+          "valueSize": 40
         }
       },
       "gridPos": {
@@ -353,7 +353,7 @@
     {
       "type": "stat",
       "title": "Countries",
-      "description": "",
+      "description": "Countries that traffic went to or came from.",
       "datasource": {
         "type": "prometheus",
         "uid": "${metrics}"
@@ -375,7 +375,15 @@
         "defaults": {
           "unit": "locale",
           "decimals": 0,
-          "thresholds": "Countries that traffic went to or came from.",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
           "color": {
             "mode": "fixed",
             "fixedColor": "purple"

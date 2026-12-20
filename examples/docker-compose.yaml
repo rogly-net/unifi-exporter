@@ -1,17 +1,32 @@
-version: '3.9'
 services:
   unifi-exporter:
     image: ghcr.io/rogly-net/unifi-exporter:latest
     container_name: unifi-exporter
-    restart: always
+    restart: unless-stopped
     ports:
-      - "5514:5514/udp"
+      - "5514:5514/udp"   # syslog from UniFi
+      - "9090:9090"       # Prometheus metrics (the exporter's own health)
     environment:
       TZ: "America/Chicago"
       LOG_LEVEL: "informational"
-      LOKI_URL: "http://loki:3100"
+      LOKI_URL: "http://loki:3100"   # where Loki is reachable from this container
       # GEOIP_ACCOUNT_ID: "your_geoip_account_id"
       # GEOIP_LICENSE_KEY: "your_geoip_license_key"
     volumes:
-      - /path/to/your/config:/app/config # (Optional) Persistent Storage for Config Maps
-      - /path/to/your/database:/app/database # (Optional) Recommended to prevent hitting MaxMind API limits
+      - ./database:/app/database   # keeps the GeoIP databases between restarts (MaxMind limits downloads)
+
+  unifi-poller:
+    image: ghcr.io/rogly-net/unifi-exporter:latest
+    container_name: unifi-poller
+    restart: unless-stopped
+    command: ["python", "-u", "poller.py"]
+    healthcheck:
+      disable: true   # the image's health check looks for the syslog port, which the poller does not open
+    ports:
+      - "9091:9091"   # Prometheus metrics (devices, Wi-Fi, clients, internet)
+    environment:
+      UNIFI_URL: "https://192.0.2.1"        # your console
+      UNIFI_API_KEY: "your_api_key"         # Settings > Integrations in the console; read access is enough
+      UNIFI_VERIFY_TLS: "false"             # the console's certificate is usually self-signed
+      LOG_LEVEL: "info"
+      TZ: "America/Chicago"

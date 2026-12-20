@@ -1,0 +1,222 @@
+# A throwaway stack for taking the dashboard screenshots: Loki, Prometheus, Grafana, the real exporter and poller, a fake
+# console and a generator of fake syslog. Apply it in an empty namespace after creating the ConfigMap "scripts" from this
+# directory (run.sh does both). Nothing in it is persistent.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: stack-config}
+data:
+  loki.yaml: |
+    auth_enabled: false
+    server: {http_listen_port: 3100}
+    common:
+      path_prefix: /loki
+      replication_factor: 1
+      ring: {kvstore: {store: inmemory}}
+      storage: {filesystem: {chunks_directory: /loki/chunks, rules_directory: /loki/rules}}
+    schema_config:
+      configs:
+        - {from: "2024-01-01", store: tsdb, object_store: filesystem, schema: v13, index: {prefix: index_, period: 24h}}
+    limits_config:
+      max_label_names_per_series: 40
+      max_query_series: 100000
+      reject_old_samples: false
+      volume_enabled: true
+      allow_structured_metadata: true
+  prometheus.yml: |
+    global: {scrape_interval: 5s, evaluation_interval: 15s}
+    scrape_configs:
+      - job_name: unifi-exporter
+        static_configs: [{targets: ["exporter:9090"], labels: {namespace: observability, pod: unifi-exporter-0}}]
+      - job_name: unifi-exporter-poller
+        static_configs: [{targets: ["poller:9091"], labels: {namespace: observability, pod: unifi-exporter-poller}}]
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - {name: Prometheus, type: prometheus, uid: prometheus, url: "http://prometheus:9090", isDefault: true}
+      - {name: Loki, type: loki, uid: loki, url: "http://loki:3100"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loki}
+spec:
+  selector: {matchLabels: {app: loki}}
+  template:
+    metadata: {labels: {app: loki}}
+    spec:
+      containers:
+        - name: loki
+          image: docker.io/grafana/loki:3.7.11
+          args: ["-config.file=/etc/loki/loki.yaml"]
+          ports: [{containerPort: 3100}]
+          volumeMounts: [{name: config, mountPath: /etc/loki}, {name: data, mountPath: /loki}]
+          readinessProbe: {httpGet: {path: /ready, port: 3100}, initialDelaySeconds: 10}
+      volumes: [{name: config, configMap: {name: stack-config, items: [{key: loki.yaml, path: loki.yaml}]}}, {name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: loki}
+spec: {selector: {app: loki}, ports: [{port: 3100}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus}
+spec:
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      containers:
+        - name: prometheus
+          image: docker.io/prom/prometheus:v3.1.0
+          args: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/data", "--storage.tsdb.retention.time=2h"]
+          ports: [{containerPort: 9090}]
+          volumeMounts: [{name: config, mountPath: /etc/prometheus}, {name: data, mountPath: /data}]
+      volumes: [{name: config, configMap: {name: stack-config, items: [{key: prometheus.yml, path: prometheus.yml}]}}, {name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus}
+spec: {selector: {app: prometheus}, ports: [{port: 9090}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana}
+spec:
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      containers:
+        - name: grafana
+          image: docker.io/grafana/grafana:12.0.2
+          env:
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Admin}
+            - {name: GF_USERS_DEFAULT_THEME, value: dark}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+          ports: [{containerPort: 3000}]
+          volumeMounts: [{name: config, mountPath: /etc/grafana/provisioning/datasources}]
+          readinessProbe: {httpGet: {path: /api/health, port: 3000}, initialDelaySeconds: 10}
+      volumes: [{name: config, configMap: {name: stack-config, items: [{key: datasources.yaml, path: datasources.yaml}]}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana}
+spec: {selector: {app: grafana}, ports: [{port: 3000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: console}
+spec:
+  selector: {matchLabels: {app: console}}
+  template:
+    metadata: {labels: {app: console}}
+    spec:
+      containers:
+        - name: console
+          image: docker.io/library/python:3.13-alpine
+          command: ["python", "-u", "/scripts/console.py", "8080"]
+          ports: [{containerPort: 8080}]
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      volumes: [{name: scripts, configMap: {name: scripts}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: console}
+spec: {selector: {app: console}, ports: [{port: 8080}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: exporter}
+spec:
+  selector: {matchLabels: {app: exporter}}
+  template:
+    metadata: {labels: {app: exporter}}
+    spec:
+      initContainers:
+        - name: databases
+          image: docker.io/library/python:3.13-alpine
+          command: ["sh", "-c", "pip install -q mmdb-writer netaddr && cd /scripts && python make_databases.py /db"]
+          volumeMounts: [{name: scripts, mountPath: /scripts}, {name: database, mountPath: /db}]
+      containers:
+        - name: exporter
+          image: ghcr.io/rogly-net/unifi-exporter:latest
+          env:
+            - {name: PORT, value: "5514"}
+            - {name: METRICS_PORT, value: "9090"}
+            - {name: LOG_LEVEL, value: informational}
+            - {name: TZ, value: UTC}
+            - {name: LOKI_URL, value: "http://loki:3100"}
+            - {name: ZONE_NAMES, value: "LAN=Internal,WAN=External,LOCAL=Gateway,GUEST=Hotspot,CUSTOM1=Untrusted"}
+            # the exporter only looks up locations when these are set; the databases it finds were written by the init container,
+            # and these made-up values are only ever sent to MaxMind, which refuses them, when it tries to update them
+            - {name: GEOIP_ACCOUNT_ID, value: "000000"}
+            - {name: GEOIP_LICENSE_KEY, value: synthetic}
+          ports: [{containerPort: 5514, protocol: UDP}, {containerPort: 9090}]
+          volumeMounts: [{name: database, mountPath: /app/database}]
+      volumes: [{name: scripts, configMap: {name: scripts}}, {name: database, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: exporter}
+spec:
+  selector: {app: exporter}
+  ports: [{name: syslog, port: 5514, protocol: UDP}, {name: metrics, port: 9090}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: poller}
+spec:
+  selector: {matchLabels: {app: poller}}
+  template:
+    metadata: {labels: {app: poller}}
+    spec:
+      containers:
+        - name: poller
+          image: ghcr.io/rogly-net/unifi-exporter:latest
+          command: ["python", "-u", "poller.py"]
+          env:
+            - {name: UNIFI_URL, value: "http://console:8080"}
+            - {name: UNIFI_API_KEY, value: synthetic-key}
+            - {name: CLIENT_METRICS, value: "true"}
+            - {name: POLL_INTERVAL, value: "15"}
+            - {name: METRICS_PORT, value: "9091"}
+            - {name: POD_NAME, value: poller-1}
+            - {name: LOG_LEVEL, value: INFO}
+          ports: [{containerPort: 9091}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: poller}
+spec: {selector: {app: poller}, ports: [{port: 9091}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: traffic}
+spec:
+  selector: {matchLabels: {app: traffic}}
+  template:
+    metadata: {labels: {app: traffic}}
+    spec:
+      containers:
+        - name: traffic
+          image: docker.io/library/python:3.13-alpine
+          command: ["python", "-u", "/scripts/syslog_traffic.py", "exporter", "5514", "80"]
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      volumes: [{name: scripts, configMap: {name: scripts}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shots}
+spec:
+  selector: {matchLabels: {app: shots}}
+  template:
+    metadata: {labels: {app: shots}}
+    spec:
+      containers:
+        - name: shots
+          image: mcr.microsoft.com/playwright/python:v1.49.0-noble
+          command: ["sleep", "infinity"]
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      volumes: [{name: scripts, configMap: {name: scripts}}]

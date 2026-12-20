@@ -174,7 +174,7 @@ class Dashboard:
                                 "valueMode": "color", "namePlacement": "auto",
                                 "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}}, w, h)
 
-    def joined(self, title, ds, queries, key, labels=None, description="", w=24, h=10, sort=None, descending=True):
+    def joined(self, title, ds, queries, key, labels=None, description="", w=24, h=10, sort=None, descending=True, show_key=True):
         """Several instant queries as one table with a row per `key` (a label every query keeps).
 
         queries: [dict(expr, name, unit, cell, minimum, maximum, steps, mappings)]; `name` None leaves a query's value out,
@@ -182,6 +182,8 @@ class Dashboard:
         cell: "gauge" draws a bar, "colour" colours the cell by its thresholds or mappings.
         """
         targets, rename, hidden, overrides = [], {key: NAMES.get(key, key)}, {"Time": True}, []
+        if not show_key:  # the key only joins the queries; its value, such as "device / radio", repeats columns that are shown anyway
+            hidden[key] = True
         for i, q in enumerate(queries):
             ref = chr(65 + i)
             targets.append(target(ds, q["expr"], "", ref=ref, instant=True, table=True))
@@ -265,7 +267,7 @@ class Dashboard:
                                             "indexByName": {"address": 0, "owner": 1, "city": 2, "country": 3, "action": 4}}}],
                     "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}}, "overrides": []},
                     "options": {"view": {"id": "coords", "lat": 25, "lon": 10, "zoom": 2},
-                                "basemap": {"type": "default", "name": "Layer 0", "config": {}},
+                                "basemap": {"type": "osm-standard", "name": "Layer 0", "config": {}},  # the default layer, Carto, now asks for an API key
                                 "controls": {"showZoom": True, "mouseWheelZoom": False, "showAttribution": False},
                                 "tooltip": {"mode": "details"}, "layers": shown}}, w, h)
 

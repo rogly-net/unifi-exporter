@@ -12,7 +12,8 @@ Environment:
     CLIENT_METRICS    "false" to leave out the per-client series (default true)
     DPI_PERIOD        Window of the traffic statistics: HOUR, DAY, WEEK or MONTH (default DAY)
     METRICS_PORT      Where the metrics are served (default 9091)
-    LOG_LEVEL         Python log level (default INFO)
+    LOG_LEVEL         Log level: DEBUG, INFO, WARNING, ERROR or CRITICAL, or the exporter's "informational" (default INFO).
+                      The image sets it to "informational" for the exporter, so both spellings work
     LEASE_NAME        Name of a Kubernetes Lease. With it, several replicas can run and only the one holding the
                       lease reports; needs POD_NAME and permission to get, create and update leases
     LEASE_SECONDS     How long a lease lasts without being renewed (default 15)
@@ -163,8 +164,17 @@ class Poller:
             stop.wait(1)
 
 
+LOG_LEVELS = {"debug": "DEBUG", "info": "INFO", "informational": "INFO", "warn": "WARNING", "warning": "WARNING",
+              "error": "ERROR", "critical": "CRITICAL"}
+
+
+def log_level(name):
+    """The logging level for a LOG_LEVEL setting; the image's own default is the exporter's "informational"."""
+    return LOG_LEVELS.get((name or "").strip().lower(), "INFO")
+
+
 def main():
-    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(), format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(level=log_level(os.getenv("LOG_LEVEL")), format="%(asctime)s %(levelname)s %(message)s")
     url, key = os.getenv("UNIFI_URL"), os.getenv("UNIFI_API_KEY")
     if not url or not key:
         sys.exit("UNIFI_URL and UNIFI_API_KEY must be set")
